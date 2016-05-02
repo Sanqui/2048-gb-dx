@@ -1,7 +1,7 @@
 * CGB support
 * Some swanky hblank animation on the title screen
 * DX on the title sreen
-* A menu with Continue / New Game / Two players / High Score / Options
+* A menu with Continue / New Game / Two players / High Score / Options / Credits
 * Game saving (continue)
 * High score tables with 3 letter names, and like 10 entries.
 * Multiplayer (ideas?)

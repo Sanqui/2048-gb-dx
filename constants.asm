@@ -124,6 +124,24 @@ djnz: MACRO
     jr nz, \1
     ENDM
 
+lb: MACRO
+    ld \1, ((\2)<<8) | (\3)
+    ENDM
+
+; copy bc bytes of data from hl to de
+copy: MACRO
+if _NARG > 0
+    ld de, \1
+    ld hl, \2
+if _NARG == 3
+    ld bc, \3
+else
+    ld bc, \2End - \2
+endc
+endc
+    call CopyData
+    ENDM
+
 ; game stuff
 
 W_2048GRID EQU $C800 ; MUST be aligned to 00
