@@ -71,23 +71,13 @@ SRAM_DISABLE EQU $00
 SRAM_ENABLE  EQU $0a
 
 ; macro for easily selecting coordinates on screen
-W_TILEMAP EQU $C000
-W_OAM EQU $C200
 
-;\1 = X
-;\2 = Y
-FuncCoord: MACRO
-Coord = W_TILEMAP + 20 * \2 + \1
-	ENDM
-	
 decoord: MACRO
-    FuncCoord \2, \1
-    ld de, Coord
+    ld de, wTilemap + 20 * \1 + \2
     ENDM
 
 hlcoord: MACRO
-    FuncCoord \2, \1
-    ld hl, Coord
+    ld hl, wTilemap + 20 * \1 + \2
     ENDM
 
 ; fast copy macros
@@ -143,10 +133,6 @@ endc
     ENDM
 
 ; game stuff
-
-W_2048GRID EQU $C800 ; MUST be aligned to 00
-W_ANIMFRAME EQU $C880
-W_ANIMFRAMES EQU $C900
 
 W_ANIMSCORETILES EQU $CFF0
 W_SPTMP EQU $CFFE
