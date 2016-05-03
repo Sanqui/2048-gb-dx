@@ -17,3 +17,6 @@ wAnimScoreTiles:
 
 SECTION "Backup Variables", WRAM0
 wSPTmp: ds 2
+
+SECTION "menu", WRAM0
+wMainMenuOption: ds 1
