@@ -1,0 +1,9 @@
+*.2bpp
+*.1bpp
+*.o
+*.gb
+*.gbc
+*.sav
+*.map
+*.sym
+*~
