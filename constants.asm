@@ -132,10 +132,20 @@ endc
     call CopyData
     ENDM
 
-; game stuff
+snaphl: MACRO ; http://www.catb.org/jargon/html/S/snap.html
+    ld a, [hli]
+    ld h, [hl]
+    ld l, a
+ENDM
 
-W_ANIMSCORETILES EQU $CFF0
-W_SPTMP EQU $CFFE
+A_ EQU $0
+B_ EQU $1
+SELECT EQU $2
+START EQU $3
+RIGHT EQU $4
+LEFT EQU $5
+UP EQU $6
+DOWN EQU $7
 
 ; Other variables
 

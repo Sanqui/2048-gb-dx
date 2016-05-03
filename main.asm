@@ -552,10 +552,8 @@ Start:
     dec c
     jr nz, .menuspriteloop
     
-    ld hl, wOAM + 4*7
-    ld b, 7
-    ld a, $10
-    call SetSpriteAttributes
+    lda [wMainMenuOption], 1
+    call SetMenuSpriteAttributes
     
     ld a, $60
     ld b, 5
@@ -589,8 +587,100 @@ Start:
     xor a
     ld [H_FIRSTVBLANK], a
     
-    call WaitForKey
+    jp DoTitleScreenMenu
+
+DoTitleScreenMenu:
+.menuloop
+    halt
+    ld a, [H_JOYNEW]
+    bit UP, a
+    jr nz, .up
+    bit DOWN, a
+    jr nz, .down
+    bit A_, a
+    jr nz, .a
+    jr .menuloop
+.up
+    ld a, [wMainMenuOption]
+    call ClearMenuSpriteAttributes
+    ld a, [wMainMenuOption]
+    sub 1
+    jr nc, .changed
+    ld a, 4
+    jr .changed
+.down
+    ld a, [wMainMenuOption]
+    call ClearMenuSpriteAttributes
+    ld a, [wMainMenuOption]
+    inc a
+    cp $5
+    jr nz, .changed
+    xor a
+    jr .changed
+.changed
+    ld [wMainMenuOption], a
+    call SetMenuSpriteAttributes
+    jr .menuloop
+.a
+    ld hl, MenuOptionsTable
+    ld a, [wMainMenuOption]
+    sla a
+    ld c, a
+    ld b, 0
+    add hl, bc
+    snaphl
+    jp hl
+
+mul7: MACRO
+    ld b, a
+    sla a
+    sla a
+    sla a
+    sub b
+ENDM
+
+mul4: MACRO
+    sla a
+    sla a
+ENDM
+
+ClearMenuSpriteAttributes:
+    mul7
+    mul4
+    ld hl, wOAM
+    add l
+    ld l, a
     
+    ld b, 7
+    xor a
+    jp SetSpriteAttributes
+
+SetMenuSpriteAttributes:
+    mul7
+    mul4
+    ld hl, wOAM
+    add l
+    ld l, a
+    
+    ld b, 7
+    ld a, $10
+    jp SetSpriteAttributes
+
+MenuOptionsTable:
+    dw Continue
+    dw NewGame
+    dw TwoPlayers
+    dw Scoreboard
+    dw Options
+
+Continue:
+TwoPlayers:
+Scoreboard:
+Options:
+    call FadeToWhite
+    jp Start
+
+NewGame:
     call FadeToWhite
     call ClearTilemap
     call DisableLCD

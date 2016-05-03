@@ -20,11 +20,10 @@ $(foreach obj, $(OBJS), \
 all: $(ROMS)
 
 # Assemble source files into objects.
-# Use rgbasm -h to use halts without nops.
 $(OBJS): $$*.asm $$($$*_dep)
 	@$(PYTHON) $(PRET)/gfx.py 2bpp $(2bppq)
 	@$(PYTHON) $(PRET)/gfx.py 1bpp $(1bppq)
-	rgbasm -E -h -o $@ $<
+	rgbasm -E -o $@ $<
 
 $(ROMS): $(OBJS)
 	rgblink -t -n $(ROMS:.gbc=.sym) -m $(ROMS:.gbc=.map) -o $@ $^
