@@ -138,6 +138,11 @@ snaphl: MACRO ; http://www.catb.org/jargon/html/S/snap.html
     ld l, a
 ENDM
 
+RGB: MACRO
+    dw (\3 << 10 | \2 << 5 | \1)
+    ENDM
+
+
 A_ EQU $0
 B_ EQU $1
 SELECT EQU $2
@@ -183,3 +188,4 @@ H_RNG1 EQU $FFF1
 H_JOY EQU $fff8
 H_JOYOLD EQU $fff9
 H_JOYNEW EQU $fffA
+H_GBC EQU $fffe

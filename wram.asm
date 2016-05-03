@@ -4,6 +4,12 @@ wTilemap:
 wOAM:
     ds $100
 
+SECTION "Palettes", WRAM0
+wBGPal:
+    ds 8*8
+wOAMPal:
+    ds 8*8    
+
 SECTION "Game", WRAM0[$c800]
 wGrid: ; MUST be aligned to 00
     ds $80

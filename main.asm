@@ -21,6 +21,7 @@ SECTION "rst30",HOME[$30]
     ret
 
 SECTION "rst38",HOME[$38]
+    ld b, b
     ret
 
 SECTION "vblank",HOME[$40]
@@ -44,6 +45,27 @@ Section "start",HOME[$150]
 
 Start150:
     jp Start
+
+CopyPals:
+    ld a, $80
+    ld [rBGPI], a
+    ld c, rBGPD & $00ff
+    ld hl, wBGPal
+    ld b, 8*8
+.loop
+    ld a, [hli]
+    ld [c], a
+    djnz .loop
+    
+    ld a, $80
+    ld [rOBPI], a
+    ld c, rOBPD & $00ff
+    ld b, 8*8
+.loopo
+    ld a, [hli]
+    ld [c], a
+    djnz .loopo
+
 
 CopyWholeTilemap:
     ld de, wTilemap
@@ -463,6 +485,15 @@ WriteHighScoreToSRAM:
 
 Start:
     di
+    cp $11
+    jr nz, .gb
+.gbc
+    ld a, 1
+    jr .gotsystem
+.gb
+    xor a
+.gotsystem
+    ld [H_GBC], a
     
     ; palettes
     ld a, %11100100
@@ -518,6 +549,10 @@ Start:
     
     ; set up vblank copy offsets
     lda [H_FIRSTVBLANK], 1
+    
+    copy wBGPal, DefaultBGPal
+    copy wOAMPal, DefaultOAMPal
+    call CopyPals
     
     ; set up ingame graphics
     ld hl, Title
@@ -663,7 +698,7 @@ SetMenuSpriteAttributes:
     ld l, a
     
     ld b, 7
-    ld a, $10
+    ld a, $11
     jp SetSpriteAttributes
 
 MenuOptionsTable:
@@ -1638,6 +1673,26 @@ InitGame:
     ld a, %11100100
     ld [rBGP], a
     jp .gameloop
+
+DefaultBGPal:
+    RGB 31, 31, 31
+    RGB 32/3 * 2, 30, 32/3 * 2
+    RGB 32/3, 18, 32/3
+    RGB 0, 0, 0
+DefaultBGPalEnd
+    
+DefaultOAMPal:
+    RGB 31, 31, 31
+    RGB 31, 31, 31
+    RGB 0, 0, 0
+    RGB 0, 0, 0
+    
+    RGB 31, 31, 31
+    RGB 0, 0, 0
+    RGB 0, 0, 0
+    RGB 31, 31, 31
+DefaultOAMPalEnd
+
 
 Tiles:
     INCBIN "gfx/tiles.2bpp"
