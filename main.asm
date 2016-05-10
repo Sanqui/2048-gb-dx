@@ -213,6 +213,84 @@ EnableLCD:
 	ret
 
 FadeToWhite:
+    ld a, [H_GBC]
+    and a
+    jr z, FadeToWhiteDMG
+    ld b, 4*4
+.loop
+    ld hl, wBGPal
+
+    ld c, 4
+
+.colorloop
+    call .IncColor
+    dec hl
+    dec hl
+    call .IncColor
+    
+    
+    dec c
+    jr nz, .colorloop
+    
+    frame
+    push bc
+    call CopyPals
+    pop bc
+    djnz .loop
+    ret
+    
+.IncColor
+    ld a, [hl]
+    and %00011111
+    cp $1f
+    jr z, .next1
+    inc a
+.next1
+    ld e, a
+    ld a, [hli]
+    and %11100000
+    swap a
+    srl a
+    ld d, a
+    ld a, [hl]
+    and %00000011
+    swap a
+    sra a
+    or d
+    cp $1f
+    jr z, .next2
+    inc a
+.next2
+    ld d, a
+    and %00000111
+    swap a
+    sla a
+    or e
+    dec hl
+    ld [hli], a
+    ld a, [hl]
+    and %01111100
+    srl a
+    srl a
+    cp $1f
+    jr z, .next3
+    inc a
+.next3
+    sla a
+    sla a
+    ld e, a
+    ld a, d
+    and %00011000
+    srl a
+    srl a
+    srl a
+    or e
+    ld [hli], a
+    ret
+    
+    
+
+FadeToWhiteDMG:
     lda [rBGP], %11100100
     call Delay8Frames
 FateToWhite_:
@@ -559,7 +637,7 @@ Start:
     ld a, 0
     ld [hli], a
     ld a, h
-    cp $00
+    cp $ff
     jr nz, .loop2
     
     pop af
