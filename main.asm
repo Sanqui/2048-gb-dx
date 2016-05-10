@@ -27,7 +27,7 @@ SECTION "rst38",HOME[$38]
 SECTION "vblank",HOME[$40]
 	jp VBlankHandler
 SECTION "lcdc",HOME[$48]
-	reti
+	jp HBlankHandler
 SECTION "timer",HOME[$50]
 	reti
 SECTION "serial",HOME[$58]
@@ -108,6 +108,10 @@ VBlankHandler:
 .skip
 .copied
     call $FF80
+    
+    lda [rSCY], [wSCY]
+    lda [rSCX], [wSCX]
+    
     call ReadJoypadRegister
     ld hl, H_TIMER
     inc [hl]
@@ -115,6 +119,7 @@ VBlankHandler:
     pop hl
     pop de
     pop bc
+    lda [H_PASTVBLANK], 1
     pop af
     reti
 
@@ -178,6 +183,11 @@ endr
     ld [de], a
     ret
 
+HBlankHandler:
+    lda [rSCY], [wSCY2]
+    lda [rSCX], [wSCX2]
+    reti
+
 DisableLCD: ; $0061
 	xor a
 	ld [$ff0f],a
@@ -229,8 +239,18 @@ Delay8Frames:
 
 DelayFrames:
 .loop
-    halt
+    frame
     djnz .loop
+    ret
+
+DelayFrame:
+    xor a
+    ld [H_PASTVBLANK], a
+.loop
+    halt
+    ld a, [H_PASTVBLANK]
+    and a
+    jr z, .loop
     ret
 
 CopyData:
@@ -412,7 +432,7 @@ GetRNG:
 
 WaitForKey:
 .loop
-    halt
+    frame
     ld a, [H_JOYNEW]
     and a, %00001001 ; A or START
     jr z, .loop
@@ -607,6 +627,12 @@ Start:
     ld bc, $14*($12-$06)
     call FillMemory16
     
+    ;ld l, e
+    ;ld h, d
+    ld hl, $98e0
+    ld bc, $20*($13-$06)
+    call FillMemory16
+    
     
     call CopyWholeTilemap
         
@@ -615,18 +641,32 @@ Start:
     call EnableLCD
     
     ld [$ffff], a
-    ld a, %00000001
+    ld a, %00000011
     ld [$ffff], a
     ei
-    halt
+    frame
     xor a
     ld [H_FIRSTVBLANK], a
     
     jp DoTitleScreenMenu
 
+ScrollMainMenuBG:
+    ld a, [H_TIMER]
+    and %00111000
+    srl a
+    srl a
+    srl a
+    ld [wSCX2], a
+    xor %00000111
+    ;ld [wSCY2], a
+    ret
+
 DoTitleScreenMenu:
+    lda [rLYC], 7*8
+    lda [rSTAT], %01000000 ; hblank ly=lyc interrupt
 .menuloop
-    halt
+    frame
+    call ScrollMainMenuBG
     ld a, [H_JOYNEW]
     bit UP, a
     jr nz, .up
@@ -657,6 +697,9 @@ DoTitleScreenMenu:
     call SetMenuSpriteAttributes
     jr .menuloop
 .a
+    xor a
+    ld [rSTAT], a
+    
     ld hl, MenuOptionsTable
     ld a, [wMainMenuOption]
     sla a
@@ -1588,7 +1631,7 @@ InitGame:
     ;call WriteDataInc
     
 .gameloop
-    halt
+    frame
     ld a, [H_ANIMATE]
     and a
     jr z, .input
@@ -1652,7 +1695,7 @@ InitGame:
     call UpdateTilemapScore
     lda [H_FAST_VCOPY], 1
 .goloop
-    halt
+    frame
     ld a, [H_JOYNEW]
     and a, %00000100
     jr nz, .select

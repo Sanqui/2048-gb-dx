@@ -138,6 +138,10 @@ snaphl: MACRO ; http://www.catb.org/jargon/html/S/snap.html
     ld l, a
 ENDM
 
+frame: MACRO
+    call DelayFrame
+    ENDM
+
 RGB: MACRO
     dw (\3 << 10 | \2 << 5 | \1)
     ENDM
@@ -162,6 +166,7 @@ H_VCOPY_TIMES EQU $FF94
 H_VCOPY_ROWS EQU $FF95
 H_FAST_VCOPY EQU $FF96
 H_FIRSTVBLANK EQU $FF97
+H_PASTVBLANK EQU $FF98
 ;H_FAST_PART EQU $FF97
 
 H_CURDIR EQU $FFA0

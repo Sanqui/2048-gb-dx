@@ -3,6 +3,13 @@ wTilemap:
     ds $200
 wOAM:
     ds $100
+    
+SECTION "Shadow", WRAM0
+wSCY: ds 1
+wSCX: ds 1
+
+wSCY2: ds 1
+wSCX2: ds 1
 
 SECTION "Palettes", WRAM0
 wBGPal:
@@ -26,3 +33,4 @@ wSPTmp: ds 2
 
 SECTION "menu", WRAM0
 wMainMenuOption: ds 1
+
