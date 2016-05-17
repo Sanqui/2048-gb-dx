@@ -306,16 +306,30 @@ FateToWhite_:
     lda [rBGP], %00000000
     jp Delay8Frames
 
+
 FadeFromWhite:
     ld a, [H_GBC]
     and a
     jp z, FadeFromWhiteDMG
+
     ld b, 32
 .loop
     ld hl, wBGPal
     ld de, wTargetBGPal
+    call .FadePal
+    ld hl, wOAMPal
+    ld de, wTargetOAMPal
+    call .FadePal
+    
+    frame
+    push bc
+    call CopyPals
+    pop bc
+    djnz .loop
+    ret
 
-    ld c, 4
+.FadePal
+    ld c, 8
 
 .colorloop
     call .GetCurTargetColor
@@ -329,12 +343,6 @@ FadeFromWhite:
     
     dec c
     jr nz, .colorloop
-    
-    frame
-    push bc
-    call CopyPals
-    pop bc
-    djnz .loop
     ret
 
 .GetCurTargetColor
@@ -777,9 +785,9 @@ Start:
     ; set up vblank copy offsets
     lda [H_FIRSTVBLANK], 1
     
-    copy wBGPal, DefaultBGPal
-    copy wOAMPal, DefaultOAMPal
-    call CopyPals
+    ;copy wBGPal, DefaultBGPal
+    ;copy wOAMPal, DefaultOAMPal
+    ;call CopyPals
     
     ; set up ingame graphics
     ld hl, Title
@@ -842,6 +850,13 @@ Start:
     
     
     call CopyWholeTilemap
+    
+    ld hl, wBGPal
+    ld bc, wOAMPalEnd-wBGPal
+    ld a, $ff
+    call FillMemory16
+    
+    call CopyPals
         
     call LoadHighScoreFromSRAM
         
@@ -854,6 +869,11 @@ Start:
     frame
     xor a
     ld [H_FIRSTVBLANK], a
+    
+    
+    copy wTargetBGPal, DefaultBGPal
+    copy wTargetOAMPal, DefaultOAMPal
+    call FadeFromWhite
     
     jp DoTitleScreenMenu
 

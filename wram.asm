@@ -16,6 +16,7 @@ wBGPal:
     ds 8*8
 wOAMPal:
     ds 8*8
+wOAMPalEnd
 
 wTargetBGPal:
     ds 8*8
