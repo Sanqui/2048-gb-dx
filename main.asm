@@ -216,27 +216,32 @@ FadeToWhite:
     ld a, [H_GBC]
     and a
     jr z, FadeToWhiteDMG
-    ld b, 4*4
+
+    ld b, 32
 .loop
     ld hl, wBGPal
-
-    ld c, 4
-
-.colorloop
-    call .IncColor
-    dec hl
-    dec hl
-    call .IncColor
-    
-    
-    dec c
-    jr nz, .colorloop
+    call .FadePal
+    ld hl, wOAMPal
+    call .FadePal
     
     frame
     push bc
     call CopyPals
     pop bc
     djnz .loop
+    ret
+
+.FadePal
+    ld c, 8
+
+.colorloop
+    call .IncColor
+    ;dec hl
+    ;dec hl
+    ;call .IncColor
+    
+    dec c
+    jr nz, .colorloop
     ret
     
 .IncColor
@@ -302,6 +307,130 @@ FateToWhite_:
     jp Delay8Frames
 
 FadeFromWhite:
+    ld a, [H_GBC]
+    and a
+    jp z, FadeFromWhiteDMG
+    ld b, 32
+.loop
+    ld hl, wBGPal
+    ld de, wTargetBGPal
+
+    ld c, 4
+
+.colorloop
+    call .GetCurTargetColor
+    push de
+    call .DecColor
+    ;dec hl
+    ;dec hl
+    ;call .DecColor
+    pop de
+    
+    
+    dec c
+    jr nz, .colorloop
+    
+    frame
+    push bc
+    call CopyPals
+    pop bc
+    djnz .loop
+    ret
+
+.GetCurTargetColor
+    ld a, [de]
+    and %00011111
+    ld [wTargetR], a
+    ld a, [de]
+    inc de
+    and %11100000
+    swap a
+    srl a
+    ld [wTargetG], a
+    ld a, [de]
+    and %00000011
+    swap a
+    sra a
+    push hl
+    ld hl, wTargetG
+    or [hl]
+    ld [hl], a
+    pop hl
+    ld a, [de]
+    inc de
+    and %01111100
+    srl a
+    srl a
+    ld [wTargetB], a
+    ret
+    
+    
+
+.DecColor
+    ld a, [hl]
+    and %00011111
+    
+    push hl
+    ld hl, wTargetR
+    cp [hl]
+    pop hl
+    
+    jr z, .next1
+    dec a
+.next1
+    ld e, a
+    ld a, [hli]
+    and %11100000
+    swap a
+    srl a
+    ld d, a
+    ld a, [hl]
+    and %00000011
+    swap a
+    sra a
+    or d
+    
+    push hl
+    ld hl, wTargetG
+    cp [hl]
+    pop hl
+    
+    jr z, .next2
+    dec a
+.next2
+    ld d, a
+    and %00000111
+    swap a
+    sla a
+    or e
+    dec hl
+    ld [hli], a
+    ld a, [hl]
+    and %01111100
+    srl a
+    srl a
+    
+    push hl
+    ld hl, wTargetB
+    cp [hl]
+    pop hl
+    
+    jr z, .next3
+    dec a
+.next3
+    sla a
+    sla a
+    ld e, a
+    ld a, d
+    and %00011000
+    srl a
+    srl a
+    srl a
+    or e
+    ld [hli], a
+    ret
+
+FadeFromWhiteDMG:
     lda [rBGP], %00000000
     call Delay8Frames
     lda [rBGP], %01010100
@@ -636,8 +765,8 @@ Start:
 .loop2
     ld a, 0
     ld [hli], a
-    ld a, h
-    cp $ff
+    ld a, l
+    cp $fe
     jr nz, .loop2
     
     pop af
@@ -775,6 +904,7 @@ DoTitleScreenMenu:
     call SetMenuSpriteAttributes
     jr .menuloop
 .a
+    call FadeToWhite
     xor a
     ld [rSTAT], a
     
@@ -833,13 +963,14 @@ Continue:
 TwoPlayers:
 Scoreboard:
 Options:
-    call FadeToWhite
+    ;call FadeToWhite
     jp Start
 
 NewGame:
-    call FadeToWhite
-    call ClearTilemap
+    ;call FadeToWhite
     call DisableLCD
+    call ClearTilemap
+    
     ; set up ingame graphics
     ld hl, Tiles
     ld de, $9000
@@ -1697,11 +1828,17 @@ InitGame:
     ;ld [wGrid+5], a
     ;ld [wGrid+10], a
     
-    ld a, %11100100
-    ld [rBGP], a
+    ;ld a, %11100100
+    ;ld [rBGP], a
     call UpdateTilemap
     call UpdateTilemapScore
-
+    
+    xor a
+    ld [H_ANIMATE], a
+    
+    copy wTargetBGPal, DefaultBGPal
+    copy wTargetOAMPal, DefaultOAMPal
+    
     call FadeFromWhite
     ;hlcoord 0, 1
     ;ld a, $04

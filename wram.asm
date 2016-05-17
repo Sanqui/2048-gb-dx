@@ -15,7 +15,16 @@ SECTION "Palettes", WRAM0
 wBGPal:
     ds 8*8
 wOAMPal:
-    ds 8*8    
+    ds 8*8
+
+wTargetBGPal:
+    ds 8*8
+wTargetOAMPal:
+    ds 8*8
+
+wTargetR: ds 1
+wTargetG: ds 1
+wTargetB: ds 1
 
 SECTION "Game", WRAM0[$c800]
 wGrid: ; MUST be aligned to 00
