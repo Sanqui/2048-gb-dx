@@ -30,10 +30,10 @@ wTargetB: ds 1
 SECTION "Game", WRAM0[$c800]
 wGrid: ; MUST be aligned to 00
     ds $80
-wAnimFrame:
+wAnimFrame: ; MUST be aligned $80 above wGrid
     ds $80
 wAnimFrames:
-    ds $20*6
+    ds $20 * (4 + 1 + 1)
 
 wAnimScoreTiles:
     ds $10
@@ -45,6 +45,7 @@ wCurPrimarySize: ds 1
 wCurSecondarySize: ds 1
 wCurReverseAdd: ds 1
 wSmallerTiles: ds 1
+wAnimBurstMode: ds 1
 
 SECTION "Backup Variables", WRAM0
 wSPTmp: ds 2

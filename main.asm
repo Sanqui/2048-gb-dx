@@ -1478,8 +1478,18 @@ DrawTileRow:
     inc hl
     ret
 
+addhlthrubc: MACRO
+    push bc
+    ld bc, \1
+    add hl, bc
+    pop bc
+ENDM
+
 DrawTile:
     ld [H_CURTILE], a
+    bit 6, a
+    jr nz, .growing
+.nvmnotgrowing
     call GetTileBorderIndex
     sla a
     sla a
@@ -1505,20 +1515,54 @@ DrawTile:
     addhl12
     call DrawTileRow
     
-    
-    push bc
-    ld bc, 12 -((16*4)-4)
-    add hl, bc
-    pop bc
+    addhlthrubc 12 -((16*4)-4)
     ret
 
 .smaller
-    pop af
-    push bc
-    ld bc, 11 -((16*3)-4)
-    add hl, bc
-    pop bc
+    addhlthrubc 11 -((16*3)-4)
     
+    ret
+.growing
+    ld a, [H_ANIMSUB]
+    and a
+    jr z, .zero
+    dec a
+    jr z, .one
+    dec a
+    jr z, .two
+    dec a
+    jr z, .three
+    jr .nvmnotgrowing
+.zero
+.one
+    addhlthrubc 16 + 1
+    lda [hli], $18
+    lda [hli], $1b
+    addhlthrubc 16 - 2
+    lda [hli], $1c
+    lda [hli], $1f
+    addhlthrubc -32 + 1
+    ret
+.two
+.three
+    addhlthrubc 16 
+    lda [hli], $18
+    inc a
+    ld [hli], a
+    inc a
+    ld [hli], a
+    inc a
+    ld [hli], a
+    addhlthrubc 16 - 4
+    lda [hli], $1c
+    inc a
+    ld [hli], a
+    inc a
+    ld [hli], a
+    inc a
+    ld [hli], a
+    addhlthrubc -32
+    ret
     ret
 
 DrawEmptyBoard:
@@ -1976,6 +2020,7 @@ MoveGrid:
     call ClearMergeBits
     ;call UpdateTilemapScore ; do this after an animation
     call AddNewTile
+    call PushAnimFrame
     call CanMoveGrid
     call z, GameOver
     call Has2048Tile
@@ -2070,6 +2115,11 @@ AddNewTile:
     jr nz, .loop2
     dec hl
     ld [hl], d
+    
+    set 7, l
+    set 6, [hl]
+    res 7, l
+    
     ret
 
 GetTileWidth:
@@ -2140,18 +2190,31 @@ InitGame:
     swap a
     and %00001111
     and a
-    jr nz, .doneanim
+    jr nz, .skipanim
     
     lda [H_FAST_VCOPY], 1
 
     call UpdateTilemap
+    
+    call GetTileWidth
+    ld b, a
+    
+    ld a, [wAnimBurstMode]
+    and a
+    jr z, .notburst
     ld a, [H_ANIMSUB]
     inc a
     ld [H_ANIMSUB], a
-    ld b, a
-    call GetTileWidth
+    cp b
+    jr z, .animsubdone
+.notburst
+    ld a, [H_ANIMSUB]
+    inc a
+    ld [H_ANIMSUB], a
     cp b
     jr nz, .gameloop
+.animsubdone
+    
     xor a
     ld [H_ANIMSUB], a
     ld a, [H_ANIMFRAME]
@@ -2161,6 +2224,11 @@ InitGame:
     ld a, [H_CURANIMFRAME]
     cp b
     jr nz, .gameloop
+    xor a
+    ld [wAnimBurstMode], a
+    jr .doneanim
+.skipanim
+    lda [wAnimBurstMode], 1
 .doneanim
     xor a
     ld [H_ANIMATE], a
@@ -2188,7 +2256,13 @@ InitGame:
     call nz, MoveLeft
     bit 0, a
     call nz, MoveRight
-    jr .gameloop
+    
+    ld a, [H_ANIMATE]
+    and a
+    jp nz, .gameloop
+    xor a
+    ld [wAnimBurstMode], a
+    jp .gameloop
 .gameover
     call UpdateTilemap
     call UpdateTilemapScore
