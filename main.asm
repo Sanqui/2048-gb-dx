@@ -1390,7 +1390,16 @@ UpdateTilemap:
     call SkipEmptyTiles
 .noempty
     push bc
+    ld a, [wSmallerTiles]
+    and a
+    jr nz, .smaller
+.bigger
     ld bc, 16*3
+    jr .gotskip
+.smaller
+    ld bc, 16*2
+    inc bc
+.gotskip
     add hl, bc
     pop bc
     ld b, 0
@@ -1400,6 +1409,9 @@ UpdateTilemap:
     inc hl
     inc hl
     inc hl
+    ld a, [wSmallerTiles]
+    and a
+    jr nz, .next
     inc hl
     jr .next
 .ret
@@ -1445,6 +1457,26 @@ GetTileBorderIndex:
     pop hl
     ret
 
+DrawTileRow:
+    ld [hli], a
+    inc a
+    ld [hli], a
+    inc a
+    ld [hli], a
+    inc a
+    ld [H_TMP], a
+    ld a, [wSmallerTiles]
+    and a
+    ld a, [H_TMP]
+    jr nz, .smaller
+    ld [hli], a
+    inc a
+    ret
+.smaller
+    inc a
+    inc hl
+    ret
+
 DrawTile:
     ld [H_CURTILE], a
     call GetTileBorderIndex
@@ -1452,10 +1484,7 @@ DrawTile:
     sla a
     sla a
     add $10
-rept 4
-    ld [hli], a
-    inc a
-endr
+    call DrawTileRow
     push af
     addhl12
     ld a, [H_CURTILE]
@@ -1463,27 +1492,32 @@ endr
     sla a
     sla a
     add $38
-rept 4
-    ld [hli], a
-    inc a
-endr
+    call DrawTileRow
     addhl12
-rept 4
-    ld [hli], a
-    inc a
-endr
+    call DrawTileRow
+    
+    ld a, [wSmallerTiles]
+    and a
+    jr nz, .smaller
+    
     pop af
     addhl12
-rept 4
-    ld [hli], a
-    inc a
-endr
-    ;addhl16
+    call DrawTileRow
+    
     
     push bc
     ld bc, 12 -((16*4)-4)
     add hl, bc
     pop bc
+    ret
+
+.smaller
+    pop af
+    push bc
+    ld bc, 11 -((16*3)-4)
+    add hl, bc
+    pop bc
+    
     ret
 
 DrawEmptyBoard:
@@ -1497,17 +1531,32 @@ DrawEmptyBoard:
     jr nz, .rowloop
     
     ld hl, wTilemap
-    ld de, wTilemap+(4*4*4)
+    call GetSizeOfRow
+    add hl, bc
+    ld e, l
+    ld d, h
+    ld hl, wTilemap
     ld a, [H_GRIDH]
     dec a
     ret z
 .loop
     push af
-    ld bc, 4*4*4
+    call GetSizeOfRow
     call CopyData
     pop af
     dec a
     jr nz, .loop
+    ret
+
+GetSizeOfRow:
+    ld a, [wSmallerTiles]
+    and a
+    jr nz, .smaller
+.bigger
+    ld bc, (4*4*4)
+    ret
+.smaller
+    ld bc, (4*4*3)
     ret
 
 EmptyRowTilemap:
@@ -1720,7 +1769,7 @@ GetBeginValue:
     ld a, 1
     ret
 
-GetGridSize:
+SetGridSize:
     ld a, [H_GRIDW]
     ld b, a
     ld a, [H_GRIDH]
@@ -1730,6 +1779,21 @@ GetGridSize:
     add c
     dec b
     jr nz, .loop
+    
+    ld [wGridSize], a
+    
+    xor a
+    ld [wSmallerTiles], a
+    
+    ld a, [H_GRIDW]
+    cp 5
+    jr nc, .bigger
+    ld a, [H_GRIDH]
+    cp 5
+    jr nc, .bigger
+    ret
+.bigger
+    lda [wSmallerTiles], 1
     ret
 
 SetCurSizes:
@@ -2007,8 +2071,7 @@ AddNewTile:
     ret
 
 InitGame:
-    call GetGridSize
-    ld [wGridSize], a
+    call SetGridSize
     
     lda [wSCY], -4
     lda [wSCX], -16
