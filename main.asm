@@ -47,25 +47,28 @@ Start150:
     jp Start
 
 CopyPals:
+; currently only copies four, not eight
     ld a, $80
     ld [rBGPI], a
     ld c, rBGPD & $00ff
     ld hl, wBGPal
-    ld b, 8*8
+    ld b, 8*4
 .loop
     ld a, [hli]
     ld [c], a
     djnz .loop
     
+    ld hl, wOAMPal
+    
     ld a, $80
     ld [rOBPI], a
     ld c, rOBPD & $00ff
-    ld b, 8*8
+    ld b, 8*4
 .loopo
     ld a, [hli]
     ld [c], a
     djnz .loopo
-
+    ret
 
 CopyWholeTilemap:
     ld de, wTilemap
@@ -95,6 +98,10 @@ VBlankHandler:
     push bc
     push de
     push hl
+    
+    lda [rSCY], [wSCY]
+    lda [rSCX], [wSCX]
+    
     ld a, [H_FAST_VCOPY]
     and a
     jr z, .regular
@@ -109,8 +116,8 @@ VBlankHandler:
 .copied
     call $FF80
     
-    lda [rSCY], [wSCY]
-    lda [rSCX], [wSCX]
+    
+    call ScrollBG
     
     call ReadJoypadRegister
     ld hl, H_TIMER
@@ -125,15 +132,15 @@ VBlankHandler:
 
 FastVblank:
     ld [wSPTmp], sp
-    ld sp, wTilemap+22
-    ld hl, $9800 + $22
+    ld sp, wTilemap;+22
+    ld hl, $9800; + $22
     ld b, 6
 .loop
 rept 2
     popdetohli 8
     ld de, $10
     add hl, de
-    add sp, $4
+    ;add sp, $4
 endr
     dec b
     jr nz, .loop
@@ -141,7 +148,7 @@ endr
     popdetohli 8
     ld de, $10
     add hl, de
-    add sp, $4
+    ;add sp, $4
 ;...and a bit
     popdetohli 2
 ; and now wait patiently for blank
@@ -150,7 +157,7 @@ endr
     popdetohli 6
     ld de, $10
     add hl, de
-    add sp, $4
+    ;add sp, $4
     
     waithblank
     popdetohli 6
@@ -159,7 +166,7 @@ endr
     popdetohli 2
     ld de, $10
     add hl, de
-    add sp, $4
+    ;add sp, $4
     popdetohli 4
     waithblank
     popdetohli 4
@@ -873,11 +880,33 @@ Start:
     
     copy wTargetBGPal, DefaultBGPal
     copy wTargetOAMPal, DefaultOAMPal
+    
+    call SetUpBGScrolling
     call FadeFromWhite
     
     jp DoTitleScreenMenu
 
-ScrollMainMenuBG:
+SetUpStatInterrupt:
+    ld [rLYC], a
+    lda [rSTAT], %01000000 ; hblank ly=lyc interrupt
+    ret
+
+SetUpBGScrolling:
+    ld a, 7*8
+    call SetUpStatInterrupt
+    lda [wScrollBG], 1
+    ret
+
+DisableBGScrolling:
+    xor a
+    ld [rSTAT], a
+    ld [wScrollBG], a
+    ret
+
+ScrollBG:
+    ld a, [wScrollBG]
+    and a
+    ret z
     ld a, [H_TIMER]
     and %00111000
     srl a
@@ -889,11 +918,9 @@ ScrollMainMenuBG:
     ret
 
 DoTitleScreenMenu:
-    lda [rLYC], 7*8
-    lda [rSTAT], %01000000 ; hblank ly=lyc interrupt
 .menuloop
     frame
-    call ScrollMainMenuBG
+    ;call ScrollMainMenuBG
     ld a, [H_JOYNEW]
     bit UP, a
     jr nz, .up
@@ -925,8 +952,7 @@ DoTitleScreenMenu:
     jr .menuloop
 .a
     call FadeToWhite
-    xor a
-    ld [rSTAT], a
+    call DisableBGScrolling
     
     ld hl, MenuOptionsTable
     ld a, [wMainMenuOption]
@@ -989,7 +1015,15 @@ Options:
 NewGame:
     ;call FadeToWhite
     call DisableLCD
+    
+    xor a
+    ld hl, $9800
+    ld bc, $20*$20
+    call FillMemory16
+    
     call ClearTilemap
+    
+    ;call CopyWholeTilemap
     
     ; set up ingame graphics
     ld hl, Tiles
@@ -1224,27 +1258,9 @@ endr
     call WriteNumber
     ret
 
-GridTilemap:
-    db $00, $00, $10, $11, $12, $13, $10, $11, $12, $13, $10, $11, $12, $13, $10, $11, $12, $13, $00, $00
-    db $00, $00, $14, $15, $16, $17, $14, $15, $16, $17, $14, $15, $16, $17, $14, $15, $16, $17, $00, $00
-    db $00, $00, $18, $19, $1A, $1B, $18, $19, $1A, $1B, $18, $19, $1A, $1B, $18, $19, $1A, $1B, $00, $00
-    db $00, $00, $1C, $1D, $1E, $1F, $1C, $1D, $1E, $1F, $1C, $1D, $1E, $1F, $1C, $1D, $1E, $1F, $00, $00
-    db $00, $00, $10, $11, $12, $13, $10, $11, $12, $13, $10, $11, $12, $13, $10, $11, $12, $13, $00, $00
-    db $00, $00, $14, $15, $16, $17, $14, $15, $16, $17, $14, $15, $16, $17, $14, $15, $16, $17, $00, $00
-    db $00, $00, $18, $19, $1A, $1B, $18, $19, $1A, $1B, $18, $19, $1A, $1B, $18, $19, $1A, $1B, $00, $00
-    db $00, $00, $1C, $1D, $1E, $1F, $1C, $1D, $1E, $1F, $1C, $1D, $1E, $1F, $1C, $1D, $1E, $1F, $00, $00
-    db $00, $00, $10, $11, $12, $13, $10, $11, $12, $13, $10, $11, $12, $13, $10, $11, $12, $13, $00, $00
-    db $00, $00, $14, $15, $16, $17, $14, $15, $16, $17, $14, $15, $16, $17, $14, $15, $16, $17, $00, $00
-    db $00, $00, $18, $19, $1A, $1B, $18, $19, $1A, $1B, $18, $19, $1A, $1B, $18, $19, $1A, $1B, $00, $00
-    db $00, $00, $1C, $1D, $1E, $1F, $1C, $1D, $1E, $1F, $1C, $1D, $1E, $1F, $1C, $1D, $1E, $1F, $00, $00
-    db $00, $00, $10, $11, $12, $13, $10, $11, $12, $13, $10, $11, $12, $13, $10, $11, $12, $13, $00, $00
-    db $00, $00, $14, $15, $16, $17, $14, $15, $16, $17, $14, $15, $16, $17, $14, $15, $16, $17, $00, $00
-    db $00, $00, $18, $19, $1A, $1B, $18, $19, $1A, $1B, $18, $19, $1A, $1B, $18, $19, $1A, $1B, $00, $00
-    db $00, $00, $1C, $1D, $1E, $1F, $1C, $1D, $1E, $1F, $1C, $1D, $1E, $1F, $1C, $1D, $1E, $1F, $00, $00 
-
 TilemapAddValues:
 ; down up left right
-    dw 20, -20, -1, 1
+    dw 16, -16, -1, 1
 
 UpdateTilemap:
     ld a, [H_ANIMDIR]
@@ -1258,11 +1274,13 @@ UpdateTilemap:
     ld a, [hl]
     ld [H_CURTMAPADD+1], a
     ; draw 2048 tiles
-    ld hl, GridTilemap
-    decoord 1, 0
-    ld bc, 320
-    di
-    call CopyData
+    ;ld hl, GridTilemap
+    ;decoord 1, 0
+    ;ld bc, 320
+    ;di
+    ;call CopyData
+    
+    call DrawEmptyBoard
     
     ld bc, $0000
     ld a, [H_ANIMATE]
@@ -1276,7 +1294,7 @@ UpdateTilemap:
 .regular
     ld de, wGrid
 .picked
-    hlcoord 1, 2
+    ld hl, wTilemap
     dec de
 .loop
     inc de
@@ -1284,14 +1302,15 @@ UpdateTilemap:
     res 7, a
     and a
     jr z, .blank
-    inc a
-    sla a
-    sla a
-    sla a
-    sla a
+    ;inc a
+    ;sla a
+    ;sla a
+    ;sla a
+    ;sla a
     push af
     push bc
     push de
+    
     ld a, [de]
     bit 7, a
     jr z, .noanim
@@ -1312,26 +1331,8 @@ UpdateTilemap:
     pop de
     pop bc
     pop af
-    ld c, 4
-.tileloop
-    ld [hli], a
-    inc a
-    ld [hli], a
-    inc a
-    ld [hli], a
-    inc a
-    ld [hli], a
-    inc a
-    push bc
-    ld bc, 16
-    add hl, bc
-    pop bc
-    dec c
-    jr nz, .tileloop
-    push bc
-    ld bc,0 -((20*4)-4)
-    add hl, bc
-    pop bc
+    
+    call DrawTile
     
     push af
     push bc
@@ -1368,7 +1369,7 @@ UpdateTilemap:
     and %00000011
     jr nz, .loop
     push bc
-    ld bc, 20*3+4
+    ld bc, 16*3
     add hl, bc
     pop bc
     jr .loop
@@ -1380,8 +1381,90 @@ UpdateTilemap:
     inc hl
     jr .next
 .ret
-    ei
     ret
+
+TileBorders:
+    db 0 ; 0
+    db 1, 1 ; 2
+    db 2, 2, 2 ; 8
+    db 3, 3, 3 ; 64
+    db 4, 4, 4, 4, 4 ; 512
+
+addhl12: MACRO
+    push bc
+    ld bc, 12
+    add hl, bc
+    pop bc
+ENDM
+
+GetTileBorderIndex:
+    push hl
+    ld hl, TileBorders
+    add l
+    ld l, a
+    jr nc, .nc
+    inc h
+.nc
+    ld a, [hl]
+    pop hl
+    ret
+
+DrawTile:
+    ld [H_CURTILE], a
+    call GetTileBorderIndex
+    sla a
+    sla a
+    sla a
+    add $10
+rept 4
+    ld [hli], a
+    inc a
+endr
+    push af
+    addhl12
+    ld a, [H_CURTILE]
+    sla a
+    sla a
+    sla a
+    add $38
+rept 4
+    ld [hli], a
+    inc a
+endr
+    addhl12
+rept 4
+    ld [hli], a
+    inc a
+endr
+    pop af
+    addhl12
+rept 4
+    ld [hli], a
+    inc a
+endr
+    ;addhl16
+    
+    push bc
+    ld bc, 12 -((16*4)-4)
+    add hl, bc
+    pop bc
+    ret
+
+DrawEmptyBoard:
+    ld de, wTilemap
+    ;decoord 1, 0
+rept 4
+    ld hl, EmptyRowTilemap
+    ld bc, $10*4
+    call CopyData
+endr
+    ret
+
+EmptyRowTilemap:
+    db $10,$11,$12,$13,$10,$11,$12,$13,$10,$11,$12,$13,$10,$11,$12,$13
+    db $38,$39,$3a,$3b,$38,$39,$3a,$3b,$38,$39,$3a,$3b,$38,$39,$3a,$3b
+    db $3c,$3d,$3e,$3f,$3c,$3d,$3e,$3f,$3c,$3d,$3e,$3f,$3c,$3d,$3e,$3f
+    db $14,$15,$16,$17,$14,$15,$16,$17,$14,$15,$16,$17,$14,$15,$16,$17
 
 GameOver:
     ld a, 1
@@ -1831,18 +1914,29 @@ AddNewTile:
     ret
 
 InitGame:
+    lda [wSCY], -4
+    lda [wSCX], -16
+    lda [wSCY2], 0
+    lda [wSCX2], 0
+    ld a, $8*$11 - 1
+    call SetUpStatInterrupt
     xor a
     ld [H_SCORE], a
     ld [H_SCORE+1], a
     ld [H_SCORE+2], a
     ld [H_GAMEOVER], a
-    ld hl, wGrid
-    ld b, 16
-    call FillMemory
+    ;ld hl, wGrid
+    ;ld b, 16
+    ;call FillMemory
     call ClearOAM
     
     call AddNewTile
     call AddNewTile
+    xor a
+    ld [H_ANIMATE], a
+    ld [H_ANIMDIR], a
+    call UpdateTilemap
+    call UpdateTilemapScore
     lda [H_FAST_VCOPY], 1
     ;ld a, 1
     ;ld [wGrid+5], a
@@ -1850,11 +1944,7 @@ InitGame:
     
     ;ld a, %11100100
     ;ld [rBGP], a
-    call UpdateTilemap
-    call UpdateTilemapScore
     
-    xor a
-    ld [H_ANIMATE], a
     
     copy wTargetBGPal, DefaultBGPal
     copy wTargetOAMPal, DefaultOAMPal

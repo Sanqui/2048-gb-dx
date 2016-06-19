@@ -43,4 +43,5 @@ wSPTmp: ds 2
 
 SECTION "menu", WRAM0
 wMainMenuOption: ds 1
+wScrollBG: ds 1
 
