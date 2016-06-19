@@ -1770,30 +1770,9 @@ PrepareDirVals:
     ld [wCurReverseAdd], a
     
     ret
-    
 
-MoveGrid:
-; a = direction
-    ld [H_CURDIR], a
-    
-    call CanMoveGridDir
-    ret z
-    
-    call PushAnimFrame
-    xor a
-    ld [H_CURANIMFRAME], a
-    ld [H_PLUSSCORE], a
-    ld [H_PLUSSCORE+1], a
-    
-    call PrepareDirVals
-    
+movestep: MACRO
 .outerloop
-    ;ld a, [H_CURDIR]
-    ;ld hl, BeginValues
-    ;ld d, 0
-    ;ld e, a
-    ;add hl, de
-    ;ld a, [hl]
     call GetBeginValue
     
     ld hl, wGrid
@@ -1801,10 +1780,10 @@ MoveGrid:
     ld l, a
     
     ld c, 1
-    ld a, 0
+    xor a
     ld [H_CURSECONDARY], a
     ld e, 0 ; change occured
-
+    
 .loopx
     ld a, [hl]
     and a
@@ -1837,6 +1816,7 @@ MoveGrid:
     sub d
     ld l, a
     jr .loopx
+    
 .next
     ld c, 1
     ld a, [H_CURSECONDARY]
@@ -1856,6 +1836,24 @@ MoveGrid:
     add l
     ld l, a
     jr .loopx
+ENDM    
+
+MoveGrid:
+; a = direction
+    ld [H_CURDIR], a
+    
+    call CanMoveGridDir
+    ret z
+    
+    call PushAnimFrame
+    xor a
+    ld [H_CURANIMFRAME], a
+    ld [H_PLUSSCORE], a
+    ld [H_PLUSSCORE+1], a
+    
+    call PrepareDirVals
+    
+    movestep
     
 .empty
     ld [hl], b
@@ -1925,75 +1923,13 @@ CanMoveGridDir:
     
     call PrepareDirVals
     
-.outerloop
-    ;ld a, [H_CURDIR]
-    ;ld hl, BeginValues
-    ;ld d, 0
-    ;ld e, a
-    ;add hl, de
-    ;ld a, [hl]
-    call GetBeginValue
-    
-    ld hl, wGrid
-    add l
-    ld l, a
-    
-    ld c, 1
-.loopx
-    ld a, [hl]
-    and a
-    jr z, .donex
-    ld b, a
-    ld a, [H_CURADD]
-    add l
-    ld l, a
-    ld a, [hl]
-    and a
-    jr z, .empty
-    cp b
-    jr z, .same
-.nothing
-    ; nothing to do here
-    ld a, [H_CURADD]
-    ld d, a
-    ld a, l
-    sub d
-    ld l, a
-.donex
-    inc c
-    ld a, c
-    and %00000011
-    jr z, .next
-    ld a, [H_CURADD]
-    ld d, a
-    ld a, l
-    sub d
-    ld l, a
-    jr .loopx
-    
-.next
-    ld a, [wGridSize]
-    cp c
-    jr z, .done
-    inc c
-    ld a, [H_CURADD]
-    ld d, a
-    ld a, l
-    add d
-    add d
-    ld l, a
-    ld a, [H_CURNEXT]
-    add l
-    ld l, a
-    jr .loopx
-    xor a
-    ret ; move won't do anything
+    movestep
 .empty
 .same
     ld a, 1
     and a
     ret
-.done
+.donestep
     ; we didn't find any move
     xor a
     ret
