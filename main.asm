@@ -1300,6 +1300,7 @@ UpdateTilemap:
     ld de, wAnimFrames
     ld a, [H_ANIMFRAME]
     swap a
+    sla a
     ld e, a
     jr .picked
 .regular
@@ -1678,6 +1679,7 @@ PushAnimFrame:
     ld [H_CURANIMFRAME], a
     dec a
     swap a
+    sla a
     ld e, a
     ld b, 0
     lda c, [wGridSize]
@@ -2070,6 +2072,17 @@ AddNewTile:
     ld [hl], d
     ret
 
+GetTileWidth:
+    ld a, [wSmallerTiles]
+    and a
+    jr nz, .small
+.large
+    ld a, 4
+    ret
+.small
+    ld a, 3
+    ret
+
 InitGame:
     call SetGridSize
     
@@ -2135,7 +2148,9 @@ InitGame:
     ld a, [H_ANIMSUB]
     inc a
     ld [H_ANIMSUB], a
-    cp 4
+    ld b, a
+    call GetTileWidth
+    cp b
     jr nz, .gameloop
     xor a
     ld [H_ANIMSUB], a
