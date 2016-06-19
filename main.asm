@@ -191,8 +191,10 @@ endr
     ret
 
 HBlankHandler:
+    push af
     lda [rSCY], [wSCY2]
     lda [rSCX], [wSCX2]
+    pop af
     reti
 
 DisableLCD: ; $0061
@@ -829,7 +831,7 @@ Start:
     dec c
     jr nz, .menuspriteloop
     
-    lda [wMainMenuOption], 1
+    lda [wMainMenuOption], 3
     call SetMenuSpriteAttributes
     
     ld a, $60
@@ -1010,7 +1012,7 @@ TwoPlayers:
 Scoreboard:
 Options:
     ;call FadeToWhite
-    jp Start
+    ;jp Start
 
 NewGame:
     ;call FadeToWhite
@@ -1043,6 +1045,12 @@ NewGame:
     
     lda [H_FAST_VCOPY], 1
     call EnableLCD
+    
+    ld a, [wMainMenuOption]
+    inc a
+    ld [H_GRIDH], a
+    ld [H_GRIDW], a
+    
     jp InitGame
 
 TitleTilemap:
@@ -1273,6 +1281,9 @@ UpdateTilemap:
     ld [H_CURTMAPADD], a
     ld a, [hl]
     ld [H_CURTMAPADD+1], a
+    
+    xor a
+    ld [wCurRenderRow], a
     ; draw 2048 tiles
     ;ld hl, GridTilemap
     ;decoord 1, 0
@@ -1363,15 +1374,26 @@ UpdateTilemap:
     
 .next
     inc b
-    ld a, b
-    cp 16
-    jr z, .ret
-    and %00000011
+    ld a, [H_GRIDW]
+    cp b
     jr nz, .loop
+    ld a, [wCurRenderRow]
+    inc a
+    ld [wCurRenderRow], a
+    ld b, a
+    ld a, [H_GRIDH]
+    cp b
+    jr z, .ret
+    ld a, [H_GRIDW]
+    sub 4
+    jr nc, .noempty
+    call SkipEmptyTiles
+.noempty
     push bc
     ld bc, 16*3
     add hl, bc
     pop bc
+    ld b, 0
     jr .loop
 
 .blank
@@ -1381,6 +1403,20 @@ UpdateTilemap:
     inc hl
     jr .next
 .ret
+    ret
+
+SkipEmptyTiles:
+    cpl
+    inc a
+    ld b, a
+    ld a, -1
+.loop
+    inc hl
+    inc hl
+    inc hl
+    inc hl
+    dec b
+    jr nz, .loop
     ret
 
 TileBorders:
@@ -1451,13 +1487,27 @@ endr
     ret
 
 DrawEmptyBoard:
-    ld de, wTilemap
-    ;decoord 1, 0
-rept 4
-    ld hl, EmptyRowTilemap
-    ld bc, $10*4
+    ld a, [H_GRIDW]
+    ld b, a
+    ld hl, wTilemap
+.rowloop
+    xor a
+    call DrawTile
+    dec b
+    jr nz, .rowloop
+    
+    ld hl, wTilemap
+    ld de, wTilemap+(4*4*4)
+    ld a, [H_GRIDH]
+    dec a
+    ret z
+.loop
+    push af
+    ld bc, 4*4*4
     call CopyData
-endr
+    pop af
+    dec a
+    jr nz, .loop
     ret
 
 EmptyRowTilemap:
@@ -1514,7 +1564,7 @@ Has2048Tile:
     and a
     ret nz
     ld hl, wGrid
-    ld b, 16
+    lda b, [wGridSize]
 .loop
     ld a, [hli]
     cp 11
@@ -1562,7 +1612,7 @@ AnimateScore:
 
 ClearMergeBits:
     ; operates on hl
-    ld b, 16
+    lda b, [wGridSize]
 .loop
     res 7, [hl]
     inc hl
@@ -1580,12 +1630,14 @@ PushAnimFrame:
     dec a
     swap a
     ld e, a
-    ld bc, 16
+    ld b, 0
+    lda c, [wGridSize]
     call CopyData
     
     ld hl, wGrid
     ld de, wAnimFrame
-    ld bc, 16
+    ld b, 0
+    lda c, [wGridSize]
     call CopyData
     
     ld hl, wAnimFrame
@@ -1594,32 +1646,129 @@ PushAnimFrame:
     ret
     
 
-AddValues:
-; down up left right
-    db 4, -4, -1, 1
+;AddValues:
+;; down up left right
+;    db 4, -4, -1, 1
+GetAddValue:
+    ld a, [H_CURDIR]
+    and a
+    jr z, .down
+    dec a
+    jr z, .up
+    dec a
+    jr z, .left
+.right
+    ld a, 1
+    ret
+.down
+    ld a, [H_GRIDW]
+    ret
+.up
+    ld a, [H_GRIDW]
+    cpl
+    inc a
+    ret
+.left
+    ld a, -1
+    ret
 
-NextValues:
-    db 1, 1, 4, 4
-    
-BeginValues:
-    db 8, 4, 1, 2
+
+;NextValues:
+;    db 1, 1, 4, 4
+GetNextValue:
+    ld a, [H_CURDIR]
+    and a
+    jr z, .down
+    dec a
+    jr z, .up
+.left
+.right
+    ld a, [H_GRIDW]
+    ret
+.down
+.up
+    ld a, 1
+    ret
+
+;BeginValues:
+;; down up left right
+;    db 8, 4, 1, 2
+GetBeginValue:
+    ld a, [H_CURDIR]
+    and a
+    jr z, .down
+    dec a
+    jr z, .up
+    dec a
+    jr z, .left
+.right
+    ld a, [H_GRIDW]
+    dec a
+    dec a
+    ret
+.down
+    ld a, [H_GRIDW]
+    ld b, a
+    ld a, [wGridSize]
+    sub b
+    sub b
+    ret
+.up
+    ld a, [H_GRIDW]
+    ret
+.left
+    ld a, 1
+    ret
+
+GetGridSize:
+    ld a, [H_GRIDW]
+    ld b, a
+    ld a, [H_GRIDH]
+    ld c, a
+    xor a
+.loop
+    add c
+    dec b
+    jr nz, .loop
+    ret
+
+SetCurSizes:
+    ld a, [H_CURDIR]
+    and a
+    jr z, .down
+    dec a
+    jr z, .up
+.left
+.right
+    lda [wCurPrimarySize], [H_GRIDW]
+    lda [wCurSecondarySize], [H_GRIDH]
+    ret
+.down
+.up
+    lda [wCurPrimarySize], [H_GRIDH]
+    lda [wCurSecondarySize], [H_GRIDW]
+    ret
 
 PrepareDirVals:
-    ld a, [H_CURDIR]
-    ld hl, AddValues
-    ld d, 0
-    ld e, a
-    add hl, de
-    ld a, [hl]
+    call GetAddValue
     ld [H_CURADD], a
     
-    ld a, [H_CURDIR]
-    ld hl, NextValues
-    ld d, 0
-    ld e, a
-    add hl, de
-    ld a, [hl]
+    call GetNextValue
     ld [H_CURNEXT], a
+    
+    call SetCurSizes
+    
+    lda b, [wCurPrimarySize]
+    lda c, [H_CURADD]
+    dec b
+    dec b
+    xor a
+.loop
+    add c
+    dec b
+    jr nz, .loop
+    ld [wCurReverseAdd], a
+    
     ret
     
 
@@ -1639,18 +1788,21 @@ MoveGrid:
     call PrepareDirVals
     
 .outerloop
-    ld a, [H_CURDIR]
-    ld hl, BeginValues
-    ld d, 0
-    ld e, a
-    add hl, de
-    ld a, [hl]
+    ;ld a, [H_CURDIR]
+    ;ld hl, BeginValues
+    ;ld d, 0
+    ;ld e, a
+    ;add hl, de
+    ;ld a, [hl]
+    call GetBeginValue
     
     ld hl, wGrid
     add l
     ld l, a
     
     ld c, 1
+    ld a, 0
+    ld [H_CURSECONDARY], a
     ld e, 0 ; change occured
 
 .loopx
@@ -1675,8 +1827,8 @@ MoveGrid:
     ld l, a
 .donex
     inc c
-    ld a, c
-    and %00000011
+    ld a, [wCurPrimarySize]
+    cp c
     jr z, .next
     
     ld a, [H_CURADD]
@@ -1686,14 +1838,18 @@ MoveGrid:
     ld l, a
     jr .loopx
 .next
-    ld a, c
-    cp 16
+    ld c, 1
+    ld a, [H_CURSECONDARY]
+    inc a
+    ld [H_CURSECONDARY], a
+    ld d, a
+    ld a, [wCurSecondarySize]
+    cp d
     jr z, .donestep
-    inc c
-    ld a, [H_CURADD]
+    ;inc c
+    ld a, [wCurReverseAdd]
     ld d, a
     ld a, l
-    add d
     add d
     ld l, a
     ld a, [H_CURNEXT]
@@ -1770,12 +1926,13 @@ CanMoveGridDir:
     call PrepareDirVals
     
 .outerloop
-    ld a, [H_CURDIR]
-    ld hl, BeginValues
-    ld d, 0
-    ld e, a
-    add hl, de
-    ld a, [hl]
+    ;ld a, [H_CURDIR]
+    ;ld hl, BeginValues
+    ;ld d, 0
+    ;ld e, a
+    ;add hl, de
+    ;ld a, [hl]
+    call GetBeginValue
     
     ld hl, wGrid
     add l
@@ -1815,8 +1972,8 @@ CanMoveGridDir:
     jr .loopx
     
 .next
-    ld a, c
-    cp 16
+    ld a, [wGridSize]
+    cp c
     jr z, .done
     inc c
     ld a, [H_CURADD]
@@ -1880,7 +2037,7 @@ AddNewTile:
 .picked
 
     ; find free tiles
-    ld b, 16
+    lda b, [wGridSize]
     ld c, 0 ; amount of free tiles
     ld hl, wGrid
 .loop
@@ -1914,6 +2071,9 @@ AddNewTile:
     ret
 
 InitGame:
+    call GetGridSize
+    ld [wGridSize], a
+    
     lda [wSCY], -4
     lda [wSCX], -16
     lda [wSCY2], 0

@@ -38,6 +38,13 @@ wAnimFrames:
 wAnimScoreTiles:
     ds $10
 
+
+wGridSize: ds 1
+wCurRenderRow: ds 1
+wCurPrimarySize: ds 1
+wCurSecondarySize: ds 1
+wCurReverseAdd: ds 1
+
 SECTION "Backup Variables", WRAM0
 wSPTmp: ds 2
 
