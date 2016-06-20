@@ -1344,7 +1344,9 @@ UpdateTilemap:
     pop bc
     pop af
     
+    push bc
     call DrawTile
+    pop bc
     
     push af
     push bc
@@ -1439,13 +1441,6 @@ TileBorders:
     db 3, 3, 3 ; 64
     db 4, 4, 4, 4, 4 ; 512
 
-addhl12: MACRO
-    push bc
-    ld bc, 12
-    add hl, bc
-    pop bc
-ENDM
-
 GetTileBorderIndex:
     push hl
     ld hl, TileBorders
@@ -1458,35 +1453,29 @@ GetTileBorderIndex:
     pop hl
     ret
 
-DrawTileRow:
-    ld [hli], a
-    inc a
-    ld [hli], a
-    inc a
-    ld [hli], a
-    inc a
-    ld [H_TMP], a
-    ld a, [wSmallerTiles]
-    and a
-    ld a, [H_TMP]
-    jr nz, .smaller
-    ld [hli], a
-    inc a
-    ret
-.smaller
-    inc a
-    inc hl
-    ret
-
 addhlthrubc: MACRO
-    push bc
     ld bc, \1
     add hl, bc
-    pop bc
 ENDM
 
-DrawTile:
-    ld [H_CURTILE], a
+drawtilerow: MACRO
+    ld [hli], a
+    inc a
+    ld [hli], a
+    inc a
+    ld [hli], a
+    inc a
+if \1 == 4
+    ld [hli], a
+    inc a
+endc
+if \1 == 3
+    inc a
+    inc hl
+endc
+ENDM
+
+drawtile: MACRO
     bit 6, a
     jr nz, .growing
 .nvmnotgrowing
@@ -1495,31 +1484,29 @@ DrawTile:
     sla a
     sla a
     add $10
-    call DrawTileRow
+    drawtilerow \1
     push af
-    addhl12
+    addhlthrubc 12
     ld a, [H_CURTILE]
     sla a
     sla a
     sla a
     add $38
-    call DrawTileRow
-    addhl12
-    call DrawTileRow
-    
-    ld a, [wSmallerTiles]
-    and a
-    jr nz, .smaller
+    drawtilerow \1
+    addhlthrubc 12
+    drawtilerow \1
     
     pop af
-    addhl12
-    call DrawTileRow
+    
+if \1 == 4
+    addhlthrubc 12
+    drawtilerow \1
     
     addhlthrubc 12 -((16*4)-4)
-    ret
-
-.smaller
+endc
+if \1 == 3
     addhlthrubc 11 -((16*3)-4)
+endc
     
     ret
 .growing
@@ -1541,7 +1528,12 @@ DrawTile:
     addhlthrubc 16 - 2
     lda [hli], $1c
     lda [hli], $1f
+if \1 == 4
     addhlthrubc -32 + 1
+endc
+if \1 == 3
+    addhlthrubc -32
+endc
     ret
 .two
 .three
@@ -1549,20 +1541,38 @@ DrawTile:
     lda [hli], $18
     inc a
     ld [hli], a
+if \1 == 4
     inc a
     ld [hli], a
+endc
     inc a
     ld [hli], a
     addhlthrubc 16 - 4
     lda [hli], $1c
     inc a
     ld [hli], a
+if \1 == 4
     inc a
     ld [hli], a
+endc
     inc a
     ld [hli], a
     addhlthrubc -32
     ret
+ENDM
+
+DrawTile:
+    ld [H_CURTILE], a
+    ld a, [wSmallerTiles]
+    and a
+    jp nz, DrawTileSmall
+    ld a, [H_CURTILE]
+    drawtile 4
+    ret
+
+DrawTileSmall:
+    ld a, [H_CURTILE]
+    drawtile 3
     ret
 
 DrawEmptyBoard:
@@ -1571,7 +1581,9 @@ DrawEmptyBoard:
     ld hl, wTilemap
 .rowloop
     xor a
+    push bc
     call DrawTile
+    pop bc
     dec b
     jr nz, .rowloop
     
@@ -2012,8 +2024,9 @@ MoveGrid:
     ld a, 1
     ld [H_ANIMATE], a
     ld [H_FAST_VCOPY], a
-    xor a
+    ld a, 1
     ld [H_ANIMSUB], a
+    xor a
     ld [H_ANIMFRAME], a
     ; etc
     ld hl, wGrid
@@ -2021,6 +2034,9 @@ MoveGrid:
     ;call UpdateTilemapScore ; do this after an animation
     call AddNewTile
     call PushAnimFrame
+    
+    call DelayFrame ; sorta avoid redraw failures?
+    
     call CanMoveGrid
     call z, GameOver
     call Has2048Tile

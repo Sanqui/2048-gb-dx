@@ -33,7 +33,7 @@ wGrid: ; MUST be aligned to 00
 wAnimFrame: ; MUST be aligned $80 above wGrid
     ds $80
 wAnimFrames:
-    ds $20 * (4 + 1 + 1)
+    ds $20 * (5 + 1 + 1)
 
 wAnimScoreTiles:
     ds $10
