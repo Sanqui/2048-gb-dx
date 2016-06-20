@@ -27,6 +27,8 @@ wTargetR: ds 1
 wTargetG: ds 1
 wTargetB: ds 1
 
+wVCopyBGPal: ds 1
+
 SECTION "Game", WRAM0[$c800]
 wGrid: ; MUST be aligned to 00
     ds $80
@@ -48,6 +50,10 @@ wSmallerTiles: ds 1
 wAnimBurstMode: ds 1
 
 wGameOverTimeout: ds 1
+
+SECTION "Params", WRAM0
+wScrollYAmount: ds 1
+wScrollXAmount: ds 1
 
 SECTION "Backup Variables", WRAM0
 wSPTmp: ds 2

@@ -46,6 +46,18 @@ Section "start",HOME[$150]
 Start150:
     jp Start
 
+CopyOneBGPal:
+    ld a, $80
+    ld [rBGPI], a
+    ld c, rBGPD & $00ff
+    ld hl, wBGPal
+    ld b, 8
+.loop
+    ld a, [hli]
+    ld [c], a
+    djnz .loop
+    ret
+
 CopyPals:
 ; currently only copies four, not eight
     ld a, $80
@@ -112,6 +124,10 @@ VBlankHandler:
 .regular
     ; load the bottom row (contains score)
     call VblankCopyBottomRow
+    ld a, [wVCopyBGPal]
+    and a
+    jr z, .skip
+    call CopyOneBGPal
 .skip
 .copied
     call $FF80
@@ -221,6 +237,15 @@ EnableLCD:
 	ld [$ff40],a
 	ret
 
+StepFadeBG:
+    ld hl, wBGPal
+    call FadePal
+    ;push bc
+    ;call CopyPals
+    ;pop bc
+    lda [wVCopyBGPal], 1
+    ret
+
 FadeToWhite:
     ld a, [H_GBC]
     and a
@@ -229,9 +254,9 @@ FadeToWhite:
     ld b, 32
 .loop
     ld hl, wBGPal
-    call .FadePal
+    call FadePal
     ld hl, wOAMPal
-    call .FadePal
+    call FadePal
     
     frame
     push bc
@@ -240,8 +265,9 @@ FadeToWhite:
     djnz .loop
     ret
 
-.FadePal
+FadePal:
     ld c, 8
+FadePalC:
 
 .colorloop
     call .IncColor
@@ -551,6 +577,24 @@ WriteSpriteRow:
     inc a
     inc a
     ld [hl], 0
+    inc hl
+    dec b
+    jr nz, .loop
+    ret
+
+ScrollSpriteRow:
+    ; b = amount
+    ; de = xy delta
+    ; hl = target
+.loop
+    ld a, [hl]
+    add d
+    ld [hli], a
+    ld a, [hl]
+    add e
+    ld [hli], a
+    
+    inc hl
     inc hl
     dec b
     jr nz, .loop
@@ -1630,20 +1674,26 @@ HalfGameOverTimeout:
 GameOver:
     ld a, 1
     ld [H_GAMEOVER], a
-    ld a, 60
+    ld a, 90
     ld [wGameOverTimeout], a
     xor a
     ld [wAnimBurstMode], a
+    
+    xor a
+    ld b, 10
+    ld de, $0034
+    ld hl, wOAM
+    call WriteSpriteRow
     ret
 
 GameOverScreen:
     ld a, %10010100
     ld [rBGP], a
-    xor a
-    ld b, 10
-    ld de, $4034
-    ld hl, wOAM
-    call WriteSpriteRow
+    ;xor a
+    ;ld b, 10
+    ;ld de, $4034
+    ;ld hl, wOAM
+    ;call WriteSpriteRow
     ld a, $30
     ld b, 6
     ld de, $6444
@@ -1654,7 +1704,7 @@ GameOverScreen:
 YouWin:
     ld a, 2
     ld [H_GAMEOVER], a
-    ld a, 60
+    ld a, 90
     ld [wGameOverTimeout], a
     xor a
     ld [wAnimBurstMode], a
@@ -2336,8 +2386,18 @@ InitGame:
     ld a, [wGameOverTimeout]
     dec a
     ld [wGameOverTimeout], a
-    cp 20
+    call ScrollGameOverText
+    ld a, [wGameOverTimeout]
+    cp 40
     call z, HalfGameOverTimeout
+    ld a, [wGameOverTimeout]
+    cp 40
+    jr nc, .dontfade
+    and %00000111
+    and a
+    call z, StepFadeBG
+.dontfade
+    ld a, [wGameOverTimeout]
     and a
     jp nz, .gameloop
     ld a, [H_GAMEOVER]
@@ -2371,6 +2431,38 @@ InitGame:
     ld a, %11100100
     ld [rBGP], a
     jp .gameloop
+
+ScrollGameOverText:
+    ld hl, wOAM
+    ld b, 10
+    xor a
+    ld e, a
+    
+    ld a, [wGameOverTimeout]
+    ld d, 1
+    cp 20
+    jr c, .quad
+    cp 35
+    jr c, .half
+    ld d, 1
+    cp 47
+    jr c, .ok
+    ld d, 2
+    cp 57
+    jr c, .ok
+    ld d, 3
+    cp 60
+    jr c, .ok
+    ret ; not yet
+.quad
+    and %00000011
+    ret z
+.half
+    and %00000001
+    ret z
+.ok
+    call ScrollSpriteRow
+    ret
 
 DefaultBGPal:
     RGB 31, 31, 31
