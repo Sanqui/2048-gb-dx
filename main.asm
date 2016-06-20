@@ -1622,9 +1622,21 @@ EmptyRowTilemap:
     db $3c,$3d,$3e,$3f,$3c,$3d,$3e,$3f,$3c,$3d,$3e,$3f,$3c,$3d,$3e,$3f
     db $14,$15,$16,$17,$14,$15,$16,$17,$14,$15,$16,$17,$14,$15,$16,$17
 
+HalfGameOverTimeout:
+    ld a, %10100100
+    ld [rBGP], a
+    ret
+
 GameOver:
     ld a, 1
     ld [H_GAMEOVER], a
+    ld a, 60
+    ld [wGameOverTimeout], a
+    xor a
+    ld [wAnimBurstMode], a
+    ret
+
+GameOverScreen:
     ld a, %10010100
     ld [rBGP], a
     xor a
@@ -1642,7 +1654,13 @@ GameOver:
 YouWin:
     ld a, 2
     ld [H_GAMEOVER], a
+    ld a, 60
+    ld [wGameOverTimeout], a
+    xor a
+    ld [wAnimBurstMode], a
+    ret
     
+YouWinScreen:
     ld hl, H_GAMESBEATEN
     lda d, [hli]
     lda e, [hl]
@@ -2193,6 +2211,7 @@ InitGame:
     ld [H_SCORE+1], a
     ld [H_SCORE+2], a
     ld [H_GAMEOVER], a
+    ld [wGameOverTimeout], a
     ;ld hl, wGrid
     ;ld b, 16
     ;call FillMemory
@@ -2230,6 +2249,9 @@ InitGame:
     jr z, .input
     ; animate
     
+    ld a, [H_GAMEOVER]
+    and a
+    jr nz, .forceanim
     ld hl, H_JOYNEW
     ld a, [hl]
     ;ld [hl], 0
@@ -2237,6 +2259,7 @@ InitGame:
     and %00001111
     and a
     jr nz, .skipanim
+.forceanim
     
     lda [H_FAST_VCOPY], 1
 
@@ -2310,6 +2333,19 @@ InitGame:
     ld [wAnimBurstMode], a
     jp .gameloop
 .gameover
+    ld a, [wGameOverTimeout]
+    dec a
+    ld [wGameOverTimeout], a
+    cp 20
+    call z, HalfGameOverTimeout
+    and a
+    jp nz, .gameloop
+    ld a, [H_GAMEOVER]
+    cp 1
+    call z, GameOverScreen
+    ld a, [H_GAMEOVER]
+    cp 2
+    call z, YouWinScreen
     call UpdateTilemap
     call UpdateTilemapScore
     lda [H_FAST_VCOPY], 1

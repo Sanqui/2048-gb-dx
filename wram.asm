@@ -47,6 +47,8 @@ wCurReverseAdd: ds 1
 wSmallerTiles: ds 1
 wAnimBurstMode: ds 1
 
+wGameOverTimeout: ds 1
+
 SECTION "Backup Variables", WRAM0
 wSPTmp: ds 2
 
