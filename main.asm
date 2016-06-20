@@ -2149,11 +2149,41 @@ GetTileWidth:
     ld a, 3
     ret
 
+HeightSCY:
+    db 0
+    db -(136 - (32*1)) / 2
+    db -(136 - (32*2)) / 2
+    db -(136 - (32*3)) / 2
+    db -(136 - (32*4)) / 2
+    db -(136 - (24*5)) / 2
+
+WidthSCX:
+    db 0
+    db -(160 - (32*1)) / 2
+    db -(160 - (32*2)) / 2
+    db -(160 - (32*3)) / 2
+    db -(160 - (32*4)) / 2
+    db -(160 - (24*5)) / 2
+
 InitGame:
     call SetGridSize
     
-    lda [wSCY], -4
-    lda [wSCX], -16
+    ld a, [H_GRIDH]
+    ld c, a
+    ld b, 0
+    ld hl, HeightSCY
+    add hl, bc
+    ld a, [hl]
+    ld [wSCY], a
+    
+    ld a, [H_GRIDW]
+    ld c, a
+    ld b, 0
+    ld hl, WidthSCX
+    add hl, bc
+    ld a, [hl]
+    ld [wSCX], a
+    
     lda [wSCY2], 0
     lda [wSCX2], 0
     ld a, $8*$11 - 1
