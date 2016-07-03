@@ -1,3 +1,24 @@
+WriteDMACodeToHRAM:
+	ld c, $80
+	ld b, $a
+	ld hl, DMARoutine
+.copyLoop
+	ld a, [hli]
+	ld [$ff00+c], a
+	inc c
+	dec b
+	jr nz, .copyLoop
+	ret
+
+DMARoutine:
+	ld a, wOAM >> 8
+	ld [$ff00+$46], a
+	ld a, $28
+.loop
+	dec a
+	jr nz, .loop
+	ret
+
 WriteSpriteRow:
     ; a = tile id
     ; b = amount
