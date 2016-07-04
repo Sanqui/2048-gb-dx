@@ -67,6 +67,9 @@ wAnimBurstMode: ds 1
 
 wGameOverTimeout: ds 1
 
+wEmptyRowTilemapCache: ds $40
+wEmptyRowTilemapSize: ds 1
+
 SECTION "Params", WRAM0
 wScrollYAmount: ds 1
 wScrollXAmount: ds 1

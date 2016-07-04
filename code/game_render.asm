@@ -380,11 +380,11 @@ DrawTileSmall:
     ld a, [H_CURTILE]
     drawtile 3
     ret
-
-DrawEmptyBoard:
+    
+CacheEmptyBoardRow:
     ld a, [H_GRIDW]
     ld b, a
-    ld hl, wTilemap
+    ld hl, wEmptyRowTilemapCache
 .rowloop
     xor a
     push bc
@@ -392,19 +392,21 @@ DrawEmptyBoard:
     pop bc
     dec b
     jr nz, .rowloop
-    
-    ld hl, wTilemap
     call GetSizeOfRow
-    add hl, bc
-    ld e, l
-    ld d, h
-    ld hl, wTilemap
+    ld a, c
+    ld [wEmptyRowTilemapSize], a
+    ret
+
+DrawEmptyBoard:
+    ld de, wTilemap
+    ld b, 0
     ld a, [H_GRIDH]
-    dec a
+    and a
     ret z
 .loop
     push af
-    call GetSizeOfRow
+    ld hl, wEmptyRowTilemapCache
+    lda c, [wEmptyRowTilemapSize]
     call CopyData
     pop af
     dec a

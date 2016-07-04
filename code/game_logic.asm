@@ -522,6 +522,8 @@ InitGame:
     
     call ZeroOutTimer
     
+    call CacheEmptyBoardRow
+    
     ld a, [H_GRIDH]
     ld c, a
     ld b, 0
