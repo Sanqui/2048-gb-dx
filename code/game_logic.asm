@@ -343,8 +343,9 @@ MoveGrid:
     ret z
     
     call PushAnimFrame
-    xor a
-    ld [H_CURANIMFRAME], a
+    ;xor a
+    ;ld [H_CURANIMFRAME], a
+    ; moved after animation ends
     ld [H_PLUSSCORE], a
     ld [H_PLUSSCORE+1], a
     
@@ -396,19 +397,19 @@ MoveGrid:
     ; setup animation
     ld a, [H_CURDIR]
     ld [H_ANIMDIR], a
-    ld a, 1
-    ld [H_ANIMATE], a
-    ld [H_FAST_VCOPY], a
-    ld a, 1
-    ld [H_ANIMSUB], a
-    xor a
-    ld [H_ANIMFRAME], a
+    
+    call SetUpAnimation
+    
     ; etc
     ld hl, wGrid
     call ClearMergeBits
     ;call UpdateTilemapScore ; do this after an animation
+    ld a, [wRhythmMode]
+    and a
+    jr nz, .nonewtile
     call AddNewTile
     call PushAnimFrame
+.nonewtile
     
     call DelayFrame ; sorta avoid redraw failures?
     
@@ -511,6 +512,8 @@ AddNewTile:
     set 6, [hl]
     res 7, l
     
+    ld a, 1
+    and a ; unset z
     ret
 
 
@@ -550,9 +553,11 @@ InitGame:
     
     call AddNewTile
     call AddNewTile
-    xor a
-    ld [H_ANIMATE], a
-    ld [H_ANIMDIR], a
+    call PushAnimFrame
+    call SetUpAnimation
+    ;xor a
+    ;ld [H_ANIMATE], a
+    ;ld [H_ANIMDIR], a
     call UpdateTilemap
     call UpdateTilemapScore
     lda [H_FAST_VCOPY], 1
@@ -575,6 +580,11 @@ InitGame:
     
 .gameloop
     frame
+    
+    ld a, [wRhythmMode]
+    and a
+    call nz, HandleRhythm
+    
     ld a, [H_ANIMATE]
     and a
     jr z, .input
@@ -632,6 +642,7 @@ InitGame:
 .doneanim
     xor a
     ld [H_ANIMATE], a
+    ld [H_CURANIMFRAME], a
     call UpdateTilemap
     call UpdateTilemapScore
     call StartScoreAnim
@@ -713,3 +724,35 @@ InitGame:
     ld [rBGP], a
     jp .gameloop
 
+HandleRhythm:
+    ld a, [wCurRhythmFrames]
+    dec a
+    ld [wCurRhythmFrames], a
+    ret nz
+    
+    ld a, [wRhythmFrames]
+    ld [wCurRhythmFrames], a
+    call AddNewTile
+    jr z, .nospace
+    call PushAnimFrame
+    call SetUpAnimation
+    
+    ret
+.nospace
+    ld a, [wPanic]
+    inc a
+    ld [wPanic], a
+    ret
+
+SetUpAnimation:
+    ld a, [H_ANIMATE]
+    and a
+    ret nz
+    ld a, 1
+    ld [H_ANIMATE], a
+    ld [H_FAST_VCOPY], a
+    ld a, 1
+    ld [H_ANIMSUB], a
+    xor a
+    ld [H_ANIMFRAME], a
+    ret

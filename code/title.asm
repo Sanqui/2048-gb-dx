@@ -234,5 +234,9 @@ NewGame:
     ld [H_GRIDH], a
     ld [H_GRIDW], a
     
+    ;lda [wRhythmMode], 1
+    ;lda [wRhythmFrames], $40
+    ;lda [wCurRhythmFrames], $40
+    
     jp InitGame
 

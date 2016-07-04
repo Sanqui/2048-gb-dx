@@ -35,18 +35,29 @@ wGrid: ; MUST be aligned to 00
 wAnimFrame: ; MUST be aligned $80 above wGrid
     ds $80
 wAnimFrames:
-    ds $20 * (5 + 1 + 1)
+    ds $20 * (6 + 1 + 1)
 
 wAnimScoreTiles:
     ds $10
 
 
+SECTION "Game config", WRAM0
 wGridSize: ds 1
+wSmallerTiles: ds 1
+wRhythmMode: ds 1
+wRhythmFrames: ds 1
+wPanicTimeout: ds 1
+
+SECTION "Game state", WRAM0
+wCurRhythmFrames: ds 1
+wPanic: ds 1
+
+
+SECTION "Game temp", WRAM0
 wCurRenderRow: ds 1
 wCurPrimarySize: ds 1
 wCurSecondarySize: ds 1
 wCurReverseAdd: ds 1
-wSmallerTiles: ds 1
 wAnimBurstMode: ds 1
 
 wGameOverTimeout: ds 1
