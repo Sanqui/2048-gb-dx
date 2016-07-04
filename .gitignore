@@ -7,3 +7,5 @@
 *.map
 *.sym
 *~
+*.sn1
+nohup.out
