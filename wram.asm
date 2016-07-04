@@ -52,6 +52,11 @@ SECTION "Game state", WRAM0
 wCurRhythmFrames: ds 1
 wPanic: ds 1
 
+wFrames: ds 1
+wSeconds: ds 1
+wMinutes: ds 1
+wHours: ds 1
+
 
 SECTION "Game temp", WRAM0
 wCurRenderRow: ds 1

@@ -347,7 +347,13 @@ if \1 == 4
 endc
     inc a
     ld [hli], a
+if \1 == 4
     addhlthrubc 16 - 4
+endc
+if \1 == 3
+    addhlthrubc 16 - 3
+endc
+
     lda [hli], $1c
     inc a
     ld [hli], a

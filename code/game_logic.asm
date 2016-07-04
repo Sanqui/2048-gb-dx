@@ -520,6 +520,8 @@ AddNewTile:
 InitGame:
     call SetGridSize
     
+    call ZeroOutTimer
+    
     ld a, [H_GRIDH]
     ld c, a
     ld b, 0
@@ -551,7 +553,11 @@ InitGame:
     ;call FillMemory
     call ClearOAM
     
+    ld a, [wRhythmMode]
+    and a
+    jr nz, .onestartingtile
     call AddNewTile
+.onestartingtile
     call AddNewTile
     call PushAnimFrame
     call SetUpAnimation
@@ -755,4 +761,13 @@ SetUpAnimation:
     ld [H_ANIMSUB], a
     xor a
     ld [H_ANIMFRAME], a
+    ret
+
+ZeroOutTimer:
+    xor a
+    ld hl, wFrames
+    ld [hli], a
+    ld [hli], a
+    ld [hli], a
+    ld [hl], a
     ret
