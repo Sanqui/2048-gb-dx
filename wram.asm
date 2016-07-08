@@ -11,6 +11,8 @@ wSCX: ds 1
 wSCY2: ds 1
 wSCX2: ds 1
 
+wSCn: ds 160
+
 SECTION "Palettes", WRAM0
 wBGPal:
     ds 8*8
@@ -40,6 +42,13 @@ wAnimFrames:
 wAnimScoreTiles:
     ds $10
 
+SECTION "Options", WRAM0
+wHue: ds 1
+
+wTmpS: ds 1
+wTmpR: ds 1
+wTmpG: ds 1
+wTmpB: ds 1
 
 SECTION "Game config", WRAM0
 wGridSize: ds 1
@@ -80,4 +89,6 @@ wSPTmp: ds 2
 SECTION "menu", WRAM0
 wMainMenuOption: ds 1
 wScrollBG: ds 1
+
+wMenuAnimFrame: ds 1
 

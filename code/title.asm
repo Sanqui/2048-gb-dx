@@ -190,6 +190,44 @@ TitleTilemap:
 TitleTilemapEnd
 
 Continue:
+.loop
+    frame
+    ld a, [H_JOY]
+    bit UP, a
+    jr nz, .up
+    bit DOWN, a
+    jr nz, .down
+    bit A_, a
+    jr nz, .end
+    jr .loop
+.up
+    ld a, [wHue]
+    dec a
+    ld [wHue], a
+    call SetHuePal
+    jr .loop
+.down
+    ld a, [wHue]
+    inc a
+    ld [wHue], a
+    call SetHuePal
+    jr .loop
+.end
+    jp InitTitle
+
+SetHuePal:
+    ld a, [wHue]
+    call HueToRGB
+    lda [wBGPal], e
+    lda [wBGPal+1], d
+    lda [wBGPal+2], e
+    lda [wBGPal+3], d
+    
+    lda [wVCopyBGPal], 1
+    ret
+    
+    
+
 TwoPlayers:
 Scoreboard:
 Options:

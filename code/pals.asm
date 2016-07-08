@@ -292,3 +292,129 @@ DefaultOAMPal:
     RGB 0, 0, 0
     RGB 31, 31, 31
 DefaultOAMPalEnd
+
+huetorgbcolor: MACRO
+    ld a, c
+    sub 255 * \2/6
+    cp 255 * 1/6 + 1
+    jr c, .huetorgbcolor_1_\@
+    ld a, c
+    sub 255 * \3/6
+    cp 255 * 1/6 + 1
+    jr c, .huetorgbcolor_1_\@
+    ld a, c
+    sub 255 * \4/6
+    cp 255 * 1/6 + 1
+    jr c, .huetorgbcolor_s_\@
+    ld a, c
+    sub 255 * \5/6
+    cp 255 * 1/6 + 1
+    jr c, .huetorgbcolor_s_\@
+.huetorgbcolor_0_\@
+    xor a
+    jr .huetorgbcolor_got_\@
+.huetorgbcolor_1_\@
+    ld a, 255
+    jr .huetorgbcolor_got_\@
+.huetorgbcolor_s_\@
+    ld a, b
+.huetorgbcolor_got_\@
+ENDM
+
+HueToRGB:
+    ; h = hue * 6
+    ld c, a
+    ; s = 1 - abs((h % 2) - 1)
+    
+    ; modulo 255 * 1/3
+.modloop
+    sub 255 * 2/6
+    jr nc, .modloop
+    add 255 * 1/6
+    
+    bit 7, a
+    jr z, .positive
+.negative
+    cpl
+    inc a
+.positive
+.zero
+    ld b, a
+    ld a, 255 * 1/6
+    sub b
+    cp -1
+    jr nz, .notff
+    inc a
+.notff
+    ld b, a
+    add b
+    add b
+    add b
+    add b
+    add b
+    ld b, a
+    ld [wTmpS], a
+    ; b = s
+    
+    huetorgbcolor red, 0, 5, 1, 4
+    ld [wTmpR], a
+    ld e, a
+    huetorgbcolor green, 1, 2, 0, 3
+    ld [wTmpG], a
+    ld d, a
+    huetorgbcolor blue, 3, 4, 2, 5
+    ld [wTmpB], a
+    ld l, a
+
+.genr
+    ld a, e
+    srl a
+    srl a
+    srl a
+    ld e, a
+
+.gengr
+    ld a, d
+    srl a
+    srl a
+    srl a
+    ld d, a
+    swap a
+    sla a
+    and %11100000
+    
+    or e
+    ld e, a
+
+.gengb
+    ld a, d
+    srl a
+    srl a
+    srl a
+    and %00000011
+    ld d, a
+
+.genb
+    ld a, l
+    srl a
+    srl a
+    srl a
+    sla a
+    sla a
+    or d
+    ld d, a
+    
+    ret
+    
+
+
+
+
+
+
+
+
+
+
+
+
