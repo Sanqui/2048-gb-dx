@@ -216,12 +216,9 @@ Continue:
     jp InitTitle
 
 SetHuePal:
-    ld a, [wHue]
-    call HueToRGB
-    lda [wBGPal], e
-    lda [wBGPal+1], d
-    lda [wBGPal+2], e
-    lda [wBGPal+3], d
+    ;ld a, [wHue]
+    ld de, wBGPal
+    call GenHuePalette
     
     lda [wVCopyBGPal], 1
     ret

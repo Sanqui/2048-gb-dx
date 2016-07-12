@@ -322,6 +322,7 @@ huetorgbcolor: MACRO
 ENDM
 
 HueToRGB:
+    ld a, [wHue]
     ; h = hue * 6
     ld c, a
     ; s = 1 - abs((h % 2) - 1)
@@ -365,7 +366,13 @@ HueToRGB:
     huetorgbcolor blue, 3, 4, 2, 5
     ld [wTmpB], a
     ld l, a
+    
+    ret
 
+RGB8ToRGB5:
+    lda e, [wTmpR]
+    lda d, [wTmpG]
+    lda l, [wTmpB]
 .genr
     ld a, e
     srl a
@@ -406,13 +413,88 @@ HueToRGB:
     
     ret
     
+GenHuePalette:
+; de: target palette
+    push de
+    call HueToRGB
+    pop de
+    ld hl, wR
+    ld a, [wTmpR]
+    ld [hli], a
+    ld a, [wTmpG]
+    ld [hli], a
+    ld a, [wTmpB]
+    ld [hli], a
+    
+    ld b, 256/8 * 7
+    call RestoreTmpColorsSub
+    call GenHueShade
+    ld b, 255/3
+    call RestoreTmpColorsSub
+    call GenHueShade
+    ld b, 255/3
+    call RestoreTmpColorsAdd
+    call GenHueShade
+    ld b, 255/8 * 7
+    call RestoreTmpColorsAdd
+    call GenHueShade
+    
+    ret
 
+GenHueShade:
+    push de
+    call RGB8ToRGB5
+    pop hl
+    
+    lda [hli], e
+    lda [hli], d
+    ld e, l
+    ld d, h
+    ret
 
+RestoreTmpColorsSub:
+    ld hl, wTmpR
+    ld a, [wR]
+    sub b
+    jr nc, .ncr
+    xor a
+.ncr
+    ld [hli], a
+    ld a, [wG]
+    sub b
+    jr nc, .ncg
+    xor a
+.ncg
+    ld [hli], a
+    ld a, [wB]
+    sub b
+    jr nc, .ncb
+    xor a
+.ncb
+    ld [hl], a
+    ret
 
-
-
-
-
+RestoreTmpColorsAdd:
+    ld hl, wTmpR
+    ld a, [wR]
+    add b
+    jr nc, .ncr
+    ld a, $ff
+.ncr
+    ld [hli], a
+    ld a, [wG]
+    add b
+    jr nc, .ncg
+    ld a, $ff
+.ncg
+    ld [hli], a
+    ld a, [wB]
+    add b
+    jr nc, .ncb
+    ld a, $ff
+.ncb
+    ld [hl], a
+    ret
 
 
 

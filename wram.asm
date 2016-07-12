@@ -50,6 +50,10 @@ wTmpR: ds 1
 wTmpG: ds 1
 wTmpB: ds 1
 
+wR: ds 1
+wG: ds 1
+wB: ds 1
+
 SECTION "Game config", WRAM0
 wGridSize: ds 1
 wSmallerTiles: ds 1
