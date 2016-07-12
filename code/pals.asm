@@ -426,17 +426,17 @@ GenHuePalette:
     ld a, [wTmpB]
     ld [hli], a
     
-    ld b, 256/8 * 7
-    call RestoreTmpColorsSub
-    call GenHueShade
-    ld b, 255/3
-    call RestoreTmpColorsSub
-    call GenHueShade
-    ld b, 255/3
-    call RestoreTmpColorsAdd
-    call GenHueShade
     ld b, 255/8 * 7
     call RestoreTmpColorsAdd
+    call GenHueShade
+    ld b, 255/3
+    call RestoreTmpColorsAdd
+    call GenHueShade
+    ld b, 255/3
+    call RestoreTmpColorsSub
+    call GenHueShade
+    ld b, 256/8 * 7
+    call RestoreTmpColorsSub
     call GenHueShade
     
     ret

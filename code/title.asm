@@ -82,6 +82,8 @@ InitTitle:
     
     
     copy wTargetBGPal, DefaultBGPal
+    ld de, wTargetBGPal
+    call GenHuePalette
     copy wTargetOAMPal, DefaultOAMPal
     
     call SetUpBGScrolling
