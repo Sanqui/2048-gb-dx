@@ -11,7 +11,10 @@ wSCX: ds 1
 wSCY2: ds 1
 wSCX2: ds 1
 
-wSCn: ds 160
+SECTION "wSCYn", WRAM0[$c400]
+wSCYn: ds 160 ; must be aligned
+SECTION "wSCXn", WRAM0[$c500]
+wSCXn: ds 160 ; must be aligned
 
 SECTION "Palettes", WRAM0
 wBGPal:

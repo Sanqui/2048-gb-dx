@@ -114,8 +114,17 @@ endr
 
 HBlankHandler:
     push af
-    lda [rSCY], [wSCY2]
-    lda [rSCX], [wSCX2]
+    push hl
+    
+    ld a, [rLY]
+    ld l, a
+    ld h, wSCYn>>8
+    lda [rSCY], [hl]
+    
+    ld h, wSCXn>>8
+    lda [rSCX], [hl]
+    
+    pop hl
     pop af
     reti
 

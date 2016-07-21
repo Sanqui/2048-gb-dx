@@ -429,10 +429,10 @@ GenHuePalette:
     ld b, 255/8 * 7
     call RestoreTmpColorsAdd
     call GenHueShade
-    ld b, 255/3
+    ld b, 255/2
     call RestoreTmpColorsAdd
     call GenHueShade
-    ld b, 255/3
+    ld b, 255/2
     call RestoreTmpColorsSub
     call GenHueShade
     ld b, 256/8 * 7

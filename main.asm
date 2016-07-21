@@ -332,7 +332,7 @@ ScrollBG:
     srl a
     srl a
     srl a
-    ld [wSCX2], a
+    ld [wSCXn+7*8], a
     xor %00000111
     ;ld [wSCY2], a
     ret
