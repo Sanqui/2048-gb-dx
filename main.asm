@@ -264,10 +264,17 @@ Start:
     call DisableLCD
     
     ; seed the RNG
-    ld hl, $C000
-    ld l, [hl]
-    ld a, [hl]
+    ld hl, $ff80
+    ld b, $7e
+    ld a, [hli]
+.rngseedloop
+    add [hl]
+    inc hl
+    dec b
+    jr nz, .rngseedloop
     push af
+    
+    ld hl, $C000
     
     ; fill the memory with zeroes
     ld hl, $C000
@@ -302,6 +309,8 @@ Start:
     ;copy wBGPal, DefaultBGPal
     ;copy wOAMPal, DefaultOAMPal
     ;call CopyPals
+    call GetRNG
+    ld [wHue], a
     
     jp InitTitle
 
