@@ -342,6 +342,20 @@ MoveGrid:
     call CanMoveGridDir
     ret z
     
+    ld a, [wUndoEnabled]
+    and a
+    jr z, .noundo
+    
+    xor a
+    ld [wJustUsedUndo], a
+    
+    ld hl, wGrid
+    ld de, wUndoGrid
+    lda c, [wGridSize]
+    ld b, 0
+    call CopyData
+.noundo
+    
     call PushAnimFrame
     ;xor a
     ;ld [H_CURANIMFRAME], a
@@ -628,21 +642,22 @@ InitGame:
     cp b
     jr z, .animsubdone
 .notburst
-    ld a, [H_ANIMSUB]
-    inc a
-    ld [H_ANIMSUB], a
-    cp b
+    call AdvanceAnimSubValue
     jr nz, .gameloop
 .animsubdone
     
-    xor a
+    ld a, [wAnimReverse]
+    and a
+    jr nz, .reverse
     ld [H_ANIMSUB], a
-    ld a, [H_ANIMFRAME]
-    inc a
-    ld [H_ANIMFRAME], a
-    ld b, a
-    ld a, [H_CURANIMFRAME]
-    cp b
+    jr .gotanimsub
+.reverse
+    call GetTileWidth
+    ld [H_ANIMSUB], a
+.gotanimsub
+    
+    call AdvanceAnimFrameValue
+    
     jr nz, .gameloop
     xor a
     ld [wAnimBurstMode], a
@@ -650,6 +665,7 @@ InitGame:
 .skipanim
     lda [wAnimBurstMode], 1
 .doneanim
+    lda [wLastAnimFrames], [H_CURANIMFRAME]
     xor a
     ld [H_ANIMATE], a
     ld [H_CURANIMFRAME], a
@@ -667,6 +683,12 @@ InitGame:
     ld a, [hl]
     ld [hl], 0
     
+    bit B_, a
+    jr z, .notundo
+    call Undo
+    jr .undid
+.notundo
+    
     swap a
 ; down up left right
     bit 3, a
@@ -677,6 +699,7 @@ InitGame:
     call nz, MoveLeft
     bit 0, a
     call nz, MoveRight
+.undid
     
     ld a, [H_ANIMATE]
     and a
@@ -734,6 +757,79 @@ InitGame:
     ld [rBGP], a
     jp .gameloop
 
+Undo:
+    ld a, [wUndoEnabled]
+    and a
+    ret z
+    ld a, [wJustUsedUndo]
+    and a
+    ret nz
+    
+    lda [wJustUsedUndo], 1
+    
+    ld hl, wUndoGrid
+    ld de, wGrid
+    lda c, [wGridSize]
+    lda b, 0
+    call CopyData
+    
+    ld hl, wUndoGrid
+    ld de, wAnimFrame
+    lda c, [wGridSize]
+    lda b, 0
+    call CopyData
+    
+    xor a
+    ld [H_ANIMATE], a
+    call SetUpAnimation
+    lda [wAnimReverse], 1
+    ld a, [wLastAnimFrames]
+    dec a
+    ld [H_ANIMFRAME], a
+    ;ld a, [H_ANIMDIR]
+    ;xor %01
+    ;ld [H_ANIMDIR], a
+    call GetTileWidth
+    ld [H_ANIMSUB], a
+    xor a
+    ld [wAnimBurstMode], a
+    ret
+
+AdvanceAnimSubValue:
+    ld a, [wAnimReverse]
+    and a
+    jr nz, .reverse
+    ld a, [H_ANIMSUB]
+    inc a
+    ld [H_ANIMSUB], a
+    cp b
+    ret
+.reverse
+    ld a, [H_ANIMSUB]
+    dec a
+    ld [H_ANIMSUB], a
+    cp $ff
+    ret
+    
+
+AdvanceAnimFrameValue:
+    ld a, [wAnimReverse]
+    and a
+    ld a, [H_ANIMFRAME]
+    jr nz, .reverse
+.forwards
+    inc a
+    ld [H_ANIMFRAME], a
+    ld b, a
+    ld a, [H_CURANIMFRAME]
+    cp b
+    ret
+.reverse
+    dec a
+    ld [H_ANIMFRAME], a
+    and a
+    ret
+
 HandleRhythm:
     ld a, [wCurRhythmFrames]
     dec a
@@ -765,6 +861,7 @@ SetUpAnimation:
     ld [H_ANIMSUB], a
     xor a
     ld [H_ANIMFRAME], a
+    ld [wAnimReverse], a
     ret
 
 ZeroOutTimer:

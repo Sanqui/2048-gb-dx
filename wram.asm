@@ -37,6 +37,7 @@ wVCopyBGPal: ds 1
 SECTION "Game", WRAM0[$c800]
 wGrid: ; MUST be aligned to 00
     ds $80
+wGridEnd
 wAnimFrame: ; MUST be aligned $80 above wGrid
     ds $80
 wAnimFrames:
@@ -44,6 +45,10 @@ wAnimFrames:
 
 wAnimScoreTiles:
     ds $10
+    
+wUndoGrid:
+    ds $80
+wUndoGridEnd
 
 SECTION "Options", WRAM0
 wHue: ds 1
@@ -63,10 +68,12 @@ wSmallerTiles: ds 1
 wRhythmMode: ds 1
 wRhythmFrames: ds 1
 wPanicTimeout: ds 1
+wUndoEnabled: ds 1
 
 SECTION "Game state", WRAM0
 wCurRhythmFrames: ds 1
 wPanic: ds 1
+wJustUsedUndo: ds 1
 
 wFrames: ds 1
 wSeconds: ds 1
@@ -82,6 +89,9 @@ wCurReverseAdd: ds 1
 wAnimBurstMode: ds 1
 
 wGameOverTimeout: ds 1
+
+wLastAnimFrames: ds 1
+wAnimReverse: ds 1
 
 wEmptyRowTilemapCache: ds $40
 wEmptyRowTilemapSize: ds 1
