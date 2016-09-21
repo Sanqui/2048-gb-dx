@@ -74,6 +74,8 @@ SECTION "Game state", WRAM0
 wCurRhythmFrames: ds 1
 wPanic: ds 1
 wJustUsedUndo: ds 1
+wLastSpawnLocations: ds 8
+wLastScore: ds 3
 
 wFrames: ds 1
 wSeconds: ds 1

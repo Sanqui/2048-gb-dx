@@ -354,6 +354,11 @@ MoveGrid:
     lda c, [wGridSize]
     ld b, 0
     call CopyData
+    
+    lda [wLastScore], [H_SCORE]
+    lda [wLastScore+1], [H_SCORE+1]
+    lda [wLastScore+2], [H_SCORE+2]
+    
 .noundo
     
     call PushAnimFrame
@@ -766,6 +771,10 @@ Undo:
     ret nz
     
     lda [wJustUsedUndo], 1
+    
+    lda [H_SCORE], [wLastScore]
+    lda [H_SCORE+1], [wLastScore+1]
+    lda [H_SCORE+2], [wLastScore+2]
     
     ld hl, wUndoGrid
     ld de, wGrid
