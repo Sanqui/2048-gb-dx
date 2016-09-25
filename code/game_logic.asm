@@ -282,18 +282,22 @@ movestep: MACRO
     ld e, 0 ; change occured
     
 .loopx
-    ld a, [hl]
+    ld a, [hl] ; this tile
     and a
     jr z, .donex
     ld b, a
     ld a, [H_CURADD]
     add l
     ld l, a
-    ld a, [hl]
+    ld a, [hl] ; target tile
     and a
-    jr z, .empty
+    jr z, .empty ; target is empty
     cp b
-    jr z, .same
+    jr z, .same ; target is same - merge them
+    bit BIT_TILE_NEG, a
+    jr nz, .div_into ; target is a div tile
+    bit BIT_TILE_NEG, b
+    jr nz, .div_from ; source is a div tile
 .nothing
     ; nothing to do here
     ld a, [H_CURADD]
@@ -335,6 +339,20 @@ movestep: MACRO
     jr .loopx
 ENDM    
 
+EmptySourceTile:
+    ld a, [H_CURADD]
+    ld d, a
+    ld a, l
+    sub d
+    ld l, a
+    xor a
+    ld [hl], a
+    set 7, l
+    set 7, [hl]
+    res 7, l
+    ld e, 1
+    ret
+
 MoveGrid:
 ; a = direction
     ld [H_CURDIR], a
@@ -374,17 +392,7 @@ MoveGrid:
     
 .empty
     ld [hl], b
-    ld a, [H_CURADD]
-    ld d, a
-    ld a, l
-    sub d
-    ld l, a
-    xor a
-    ld [hl], a
-    set 7, l
-    set 7, [hl]
-    res 7, l
-    ld e, 1
+    call EmptySourceTile
     jr .donex
 .same
     bit 7, [hl]
@@ -393,18 +401,40 @@ MoveGrid:
     ld a, [hl]
     set 7, [hl]
     call AddScore
-    ld a, [H_CURADD]
-    ld d, a
-    ld a, l
-    sub d
-    ld l, a
-    xor a
-    ld [hl], a
-    set 7, l
-    set 7, [hl]
-    res 7, l
-    ld e, 1
+    call EmptySourceTile
     jr .donex
+.div_from
+    bit 7, [hl]
+    jr nz, .nothing
+    bit BIT_TILE_NEG, a
+    jr nz, .nothing ; don't divide negative tiles
+    res BIT_TILE_NEG, b
+    sub b
+    jr z, .zero ; of .div_into
+    jr nc, .notneg ; .of div_into
+    jr .neg
+.div_into
+    bit 7, [hl]
+    jr nz, .nothing
+    bit BIT_TILE_NEG, b
+    jr nz, .nothing ; don't divide negative tiles
+    res BIT_TILE_NEG, a
+    cpl
+    inc a
+    add b
+    jr z, .zero ; if resulting tile is empty, don't set the merging bit
+    ; that would prevent tiles from going onto that position 
+    jr c, .notneg
+.neg
+    cpl
+    inc a
+    set BIT_TILE_NEG, a
+.notneg
+    set BIT_TILE_MERGING, a
+.zero
+    ld [hl], a
+    call EmptySourceTile
+    jp .donex
 .donestep
     call PushAnimFrame
     ld a, e
@@ -448,6 +478,8 @@ CanMoveGridDir:
     movestep
 .empty
 .same
+.div_into
+.div_from
     ld a, 1
     and a
     ret
@@ -763,6 +795,12 @@ InitGame:
     jp .gameloop
 
 Undo:
+    ld a, [wRhythmMode]
+    and a
+    jr z, .notrhythm
+    ld b, b ; undo in rhythm mode: shouldn't happen
+    ret
+.notrhythm
     ld a, [wUndoEnabled]
     and a
     ret z
