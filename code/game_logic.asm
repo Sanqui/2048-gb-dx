@@ -653,6 +653,10 @@ InitGame:
     jr z, .input
     ; animate
     
+    ld a, [wAnimFinalFrame]
+    and a
+    jr nz, .finishanim
+    
     ld a, [H_GAMEOVER]
     and a
     jr nz, .forceanim
@@ -700,7 +704,8 @@ InitGame:
     
     call AdvanceAnimFrameValue
     
-    jr nz, .gameloop
+    jr .gameloop
+.finishanim
     xor a
     ld [wAnimBurstMode], a
     jr .doneanim
@@ -878,11 +883,15 @@ AdvanceAnimFrameValue:
     ld b, a
     ld a, [H_CURANIMFRAME]
     cp b
+    ret nz
+    lda [wAnimFinalFrame], 1
     ret
 .reverse
     dec a
     ld [H_ANIMFRAME], a
     and a
+    ret nz
+    lda [wAnimFinalFrame], 1
     ret
 
 HandleRhythm:
@@ -919,6 +928,7 @@ SetUpAnimation:
     ld [H_ANIMSUB], a
     xor a
     ld [H_ANIMFRAME], a
+    ld [wAnimFinalFrame], a
     ld [wAnimReverse], a
     ret
 

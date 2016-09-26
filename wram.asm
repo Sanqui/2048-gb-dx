@@ -90,6 +90,7 @@ wCurSecondarySize: ds 1
 wCurReverseAdd: ds 1
 wAnimBurstMode: ds 1
 wAnimCanBeSkipped: ds 1
+wAnimFinalFrame: ds 1
 
 wGameOverTimeout: ds 1
 
