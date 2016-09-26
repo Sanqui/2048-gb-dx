@@ -364,8 +364,7 @@ MoveGrid:
     and a
     jr z, .noundo
     
-    xor a
-    ld [wJustUsedUndo], a
+    lda [wUndoPossible], 1
     
     ld hl, wGrid
     ld de, wUndoGrid
@@ -447,6 +446,7 @@ MoveGrid:
     ld a, [H_CURDIR]
     ld [H_ANIMDIR], a
     
+    lda [wAnimCanBeSkipped], 1
     call SetUpAnimation
     
     ; etc
@@ -613,6 +613,8 @@ InitGame:
 .onestartingtile
     call AddNewTile
     call PushAnimFrame
+    xor a
+    ld [wAnimCanBeSkipped], a
     call SetUpAnimation
     ;xor a
     ;ld [H_ANIMATE], a
@@ -654,6 +656,9 @@ InitGame:
     ld a, [H_GAMEOVER]
     and a
     jr nz, .forceanim
+    ld a, [wAnimCanBeSkipped]
+    and a
+    jr z, .forceanim
     ld hl, H_JOYNEW
     ld a, [hl]
     ;ld [hl], 0
@@ -804,11 +809,12 @@ Undo:
     ld a, [wUndoEnabled]
     and a
     ret z
-    ld a, [wJustUsedUndo]
+    ld a, [wUndoPossible]
     and a
-    ret nz
+    ret z
     
-    lda [wJustUsedUndo], 1
+    xor a
+    ld [wUndoPossible], a
     
     lda [H_SCORE], [wLastScore]
     lda [H_SCORE+1], [wLastScore+1]
@@ -830,6 +836,7 @@ Undo:
     ld [H_ANIMATE], a
     call SetUpAnimation
     lda [wAnimReverse], 1
+    ld [wAnimCanBeSkipped], a
     ld a, [wLastAnimFrames]
     dec a
     ld [H_ANIMFRAME], a
@@ -840,6 +847,7 @@ Undo:
     ld [H_ANIMSUB], a
     xor a
     ld [wAnimBurstMode], a
+    ld [wAnimCanBeSkipped], a
     ret
 
 AdvanceAnimSubValue:
@@ -889,6 +897,9 @@ HandleRhythm:
     jr z, .nospace
     call PushAnimFrame
     call SetUpAnimation
+    
+    xor a
+    ld [wUndoPossible], a
     
     ret
 .nospace

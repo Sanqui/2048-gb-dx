@@ -73,7 +73,7 @@ wUndoEnabled: ds 1
 SECTION "Game state", WRAM0
 wCurRhythmFrames: ds 1
 wPanic: ds 1
-wJustUsedUndo: ds 1
+wUndoPossible: ds 1
 wLastSpawnLocations: ds 8
 wLastScore: ds 3
 
@@ -89,6 +89,7 @@ wCurPrimarySize: ds 1
 wCurSecondarySize: ds 1
 wCurReverseAdd: ds 1
 wAnimBurstMode: ds 1
+wAnimCanBeSkipped: ds 1
 
 wGameOverTimeout: ds 1
 
