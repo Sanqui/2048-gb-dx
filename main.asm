@@ -31,7 +31,7 @@ SECTION "lcdc",HOME[$48]
 SECTION "timer",HOME[$50]
 	reti
 SECTION "serial",HOME[$58]
-	reti
+	jp SerialHandler
 SECTION "joypad",HOME[$60]
 	reti
 
@@ -49,6 +49,7 @@ Start150:
 SECTION "code", HOME
 
 INCLUDE "code/vblank.asm"
+INCLUDE "code/serial.asm"
 INCLUDE "code/math.asm"
 INCLUDE "code/oam.asm"
 INCLUDE "code/pals.asm"
@@ -114,7 +115,7 @@ Start:
     ld a, %11000111
     ld [rLCDC], a
     
-    ei
+    ;ei
     
     call DisableLCD
     
@@ -134,7 +135,7 @@ Start:
     ; fill the memory with zeroes
     ld hl, $C000
 .loop
-    ld a, 0
+    xor a
     ld [hli], a
     ld a, h
     cp $e0
@@ -147,7 +148,7 @@ Start:
 
     ld hl, $ff80
 .loop2
-    ld a, 0
+    xor a
     ld [hli], a
     ld a, l
     cp $fe

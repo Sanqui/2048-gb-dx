@@ -62,14 +62,17 @@ wR: ds 1
 wG: ds 1
 wB: ds 1
 
-SECTION "Game config", WRAM0
-wGridSize: ds 1
-wSmallerTiles: ds 1
+SECTION "Game settings", WRAM0
 wRhythmMode: ds 1
 wRhythmFrames: ds 1
 wPanicTimeout: ds 1
 wUndoEnabled: ds 1
 wNumTilesAdded: ds 1
+; some hram values too ...
+
+SECTION "Game cache", WRAM0
+wGridSize: ds 1
+wSmallerTiles: ds 1
 
 SECTION "Game state", WRAM0
 wCurRhythmFrames: ds 1
@@ -82,7 +85,6 @@ wFrames: ds 1
 wSeconds: ds 1
 wMinutes: ds 1
 wHours: ds 1
-
 
 SECTION "Game temp", WRAM0
 wCurRenderRow: ds 1
@@ -113,4 +115,12 @@ wMainMenuOption: ds 1
 wScrollBG: ds 1
 
 wMenuAnimFrame: ds 1
+
+SECTION "Serial", WRAM0
+
+wSerialRecv: ds 1
+wSerialPokeWait: ds 1
+wSerialMaster: ds 1
+
+
 

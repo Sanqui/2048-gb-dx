@@ -146,6 +146,15 @@ RGB: MACRO
     dw (\3 << 10 | \2 << 5 | \1)
     ENDM
 
+dbg: MACRO
+    ld d, d
+    jr .dbg_end\@
+    dw $6464
+    dw $0000
+    db \1
+.dbg_end\@
+    ENDM
+
 
 A_ EQU $0
 B_ EQU $1

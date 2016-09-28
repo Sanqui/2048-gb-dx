@@ -72,8 +72,9 @@ InitTitle:
         
     call EnableLCD
     
+    xor a
     ld [$ffff], a
-    ld a, %00000011
+    ld a, %00001011
     ld [$ffff], a
     ei
     frame
@@ -92,8 +93,12 @@ InitTitle:
     jp DoTitleScreenMenu
 
 DoTitleScreenMenu:
+    call ListenSerial
 .menuloop
     frame
+    ld a, [wSerialRecv]
+    cp SERIAL_HANDSHAKE1
+    jp z, TwoPlayersSlaveFadeIn
     ;call ScrollMainMenuBG
     ld a, [H_JOYNEW]
     bit UP, a
@@ -225,9 +230,49 @@ SetHuePal:
     lda [wVCopyBGPal], 1
     ret
     
-    
+TwoPlayersSlaveFadeIn:
+    call FadeToWhite
+    call DisableBGScrolling
+
+TwoPlayersSlave:
+    dbg "received 20 sending 48"
+    ld a, SERIAL_HANDSHAKE2
+    call PokeSerial
+    xor a
+    ld [wSerialRecv], a
+.loop
+    frame
+    ld a, [wSerialRecv]
+    cp SERIAL_OK
+    jr nz, .loop
+    xor a
+    ld [wSerialMaster], a
+    dbg "serial: am slave"
+    jr @
 
 TwoPlayers:
+    xor a
+    ld [wSerialRecv], a
+.loop
+    frame
+    ld a, [wSerialRecv]
+    cp SERIAL_HANDSHAKE1
+    jr z, TwoPlayersSlave
+    cp SERIAL_HANDSHAKE2
+    jr z, .master
+    ld a, $20
+    call PokeSerial
+    
+    jr .loop
+
+.master
+    ld a, SERIAL_OK
+    call PokeSerial
+    ld a, 1
+    ld [wSerialMaster], a
+    dbg "serial: am master"
+    jr @
+
 Scoreboard:
 Options:
     ;call FadeToWhite

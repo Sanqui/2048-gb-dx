@@ -66,6 +66,7 @@ Div10: ; bc /= 10
     ret
 
 AdvanceGaloisLFSR:
+; from https://en.wikipedia.org/wiki/Linear-feedback_shift_register#Galois_LFSRs
     ld hl, H_RNG2
     sra [hl]
     dec hl
