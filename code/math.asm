@@ -65,8 +65,19 @@ Div10: ; bc /= 10
     pop de
     ret
 
+AdvanceGaloisLFSR:
+    ld hl, H_RNG2
+    sra [hl]
+    dec hl
+    rr [hl]
+    ret nc
+    ld a, [H_RNG2]
+    xor $B4
+    ld [H_RNG2], a
+    ret
 
 GetRNG:
+    call AdvanceGaloisLFSR
     ld a, [rDIV]
     ld b, a
     ld a, [H_RNG1]

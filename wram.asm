@@ -69,6 +69,7 @@ wRhythmMode: ds 1
 wRhythmFrames: ds 1
 wPanicTimeout: ds 1
 wUndoEnabled: ds 1
+wNumTilesAdded: ds 1
 
 SECTION "Game state", WRAM0
 wCurRhythmFrames: ds 1

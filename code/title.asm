@@ -272,6 +272,7 @@ NewGame:
     ld [H_GRIDW], a
     
     lda [wUndoEnabled], 1
+    ld [wNumTilesAdded], a
     
     ;lda [wRhythmMode], 1
     ;lda [wRhythmFrames], $40

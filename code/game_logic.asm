@@ -399,7 +399,9 @@ MoveGrid:
     inc [hl]
     ld a, [hl]
     set 7, [hl]
-    call AddScore
+    bit BIT_TILE_NEG, a
+    call z, AddScore ; don't add score when merging negative tiles
+.noscore
     call EmptySourceTile
     jr .donex
 .div_from
@@ -456,7 +458,17 @@ MoveGrid:
     ld a, [wRhythmMode]
     and a
     jr nz, .nonewtile
+    
+    ld a, [wNumTilesAdded]
+    and a
+.addtileloop
+    jr z, .newtilesadded
+    push af
     call AddNewTile
+    pop af
+    dec a
+    jr .addtileloop
+.newtilesadded
     call PushAnimFrame
 .nonewtile
     
